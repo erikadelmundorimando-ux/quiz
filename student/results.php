@@ -1,0 +1,94 @@
+<?php
+// student/results.php
+require_once __DIR__ . '/../includes/config.php';
+require_student();
+
+$uid = $_SESSION['user_id'];
+
+$res = mysqli_query($conn, "
+    SELECT r.*, q.title, q.category
+    FROM results r JOIN quizzes q ON q.id = r.quiz_id
+    WHERE r.student_id = $uid
+    ORDER BY r.submitted_at DESC
+");
+
+$results = [];
+while ($row = mysqli_fetch_assoc($res)) {
+    $results[] = $row;
+}
+
+$pageTitle   = 'My Results';
+$currentPage = 'results';
+include __DIR__ . '/../includes/header.php';
+?>
+<meta name="base-url" content="<?= BASE_URL ?>">
+<div class="app-layout">
+<?php include __DIR__ . '/../includes/sidebar.php'; ?>
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-left">
+            <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+            <span class="topbar-title">My Results</span>
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-user">
+                <div class="user-avatar"><?= strtoupper(substr($_SESSION['full_name'], 0, 1)) ?></div>
+                <span><?= htmlspecialchars($_SESSION['full_name']) ?></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-content">
+        <div class="card-box">
+            <div class="card-box-header">
+                <span class="card-box-title">My Quiz History</span>
+                <div class="search-bar">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="resultSearch" placeholder="Search...">
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr><th>Quiz</th><th>Category</th><th>Score</th><th>Percentage</th><th>Status</th><th>Date</th><th>Review</th></tr>
+                    </thead>
+                    <tbody id="resultTableBody">
+                    <?php if (empty($results)): ?>
+                        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-clipboard-x"></i><p>No results yet. <a href="<?= BASE_URL ?>/student/quizzes.php">Take a quiz!</a></p></div></td></tr>
+                    <?php else: ?>
+                        <?php foreach ($results as $r):
+                            $pct    = getPct($r['score'], $r['total_questions']);
+                            $passed = $pct >= PASS_MIN;
+                        ?>
+                        <tr>
+                            <td class="fw-700"><?= htmlspecialchars($r['title']) ?></td>
+                            <td><span class="badge-cat"><?= htmlspecialchars($r['category']) ?></span></td>
+                            <td><b><?= $r['score'] ?></b>/<?= $r['total_questions'] ?></td>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:8px">
+                                    <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+                                        <div style="width:<?= $pct ?>%;height:100%;background:<?= $passed ? 'var(--success)' : 'var(--danger)' ?>;border-radius:3px"></div>
+                                    </div>
+                                    <span style="font-size:13px;font-weight:600"><?= $pct ?>%</span>
+                                </div>
+                            </td>
+                            <td><span class="status-badge <?= $passed ? 'passed' : 'failed' ?>"><?= $passed ? 'Passed' : 'Failed' ?></span></td>
+                            <td class="text-muted-sm"><?= date('M j, Y', strtotime($r['submitted_at'])) ?></td>
+                            <td>
+                                <button class="btn-icon view" onclick="reviewAnswers(<?= $r['id'] ?>)" title="View Answers">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+<?php include __DIR__ . '/../includes/footer.php'; ?>
+<script src="<?= BASE_URL ?>/assets/js/quiz_take.js"></script>
+<script>initSearch('resultSearch','resultTableBody');</script>

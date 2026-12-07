@@ -1,0 +1,13 @@
+What is the correct HTML element for inserting a line break?,<break>,<lb>,<br>,<newline>,3
+Which CSS property is used to change the background color?,background-color,color,bgcolor,background-image,1
+How do you add a background color for all h1 elements?,all.h1 {background-color:blue;},h1 {background-color:blue;},h1.all {background-color:blue;},h1:all {background-color:blue;},2
+Which CSS property is used to change the text color of an element?,text-color,color,font-color,fgcolor,2
+Which CSS property controls the text size?,font-size,text-style,text-size,font-weight,1
+What is the default value of the position property?,relative,fixed,absolute,static,4
+Which HTML tag is used to define an internal style sheet?,<css>,<script>,<style>,<link>,3
+What is the correct syntax for referring to an external script named "script.js"?,<script href="script.js">,<script name="script.js">,<script src="script.js">,<script file="script.js">,3
+How do you write "Hello World" in an alert box?,msg("Hello World"),alertBox("Hello World"),msgBox("Hello World"),alert("Hello World"),4
+How do you create a function in JavaScript?,function myFunction(),function:myFunction(),function = myFunction(),declaring myFunction(),1
+How do you call a function named "myFunction"?,call myFunction(),myFunction(),call function myFunction(),execute myFunction(),2
+How to write an IF statement in JavaScript?,if i == 5 then,if i = 5 then,if (i == 5),if i = 5,3
+How does a FOR loop start?,for (i = 0; i <= 5; i++),for (i <= 5; i++),for i = 1 to 5,for (i = 0; i <= 5),1

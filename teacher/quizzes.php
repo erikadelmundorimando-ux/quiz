@@ -1,0 +1,111 @@
+<?php
+require_once __DIR__ . '/../includes/config.php';
+require_teacher();
+
+$uid = $_SESSION['user_id'];
+
+$res = mysqli_query($conn, "
+    SELECT q.*, COUNT(qs.id) as question_count
+    FROM quizzes q LEFT JOIN questions qs ON qs.quiz_id=q.id
+    WHERE q.teacher_id=$uid GROUP BY q.id ORDER BY q.created_at DESC
+");
+
+$quizzes = [];
+while ($row = mysqli_fetch_assoc($res)) {
+    $quizzes[] = $row;
+}
+
+$pageTitle   = 'Quizzes';
+$currentPage = 'quizzes';
+include __DIR__ . '/../includes/header.php';
+?>
+<meta name="base-url" content="<?= BASE_URL ?>">
+<div class="app-layout">
+<?php include __DIR__ . '/../includes/sidebar.php'; ?>
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-left">
+            <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
+            <span class="topbar-title">All Quizzes</span>
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-user">
+                <div class="user-avatar"><?= strtoupper(substr($_SESSION['full_name'], 0, 1)) ?></div>
+                <span><?= htmlspecialchars($_SESSION['full_name']) ?></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-content">
+        <div class="alert alert-info py-2 small mb-3">
+            <i class="bi bi-info-circle"></i>
+            Quizzes are linked to a class. Students assigned to that class can take active quizzes.
+        </div>
+        <div class="card-box">
+            <div class="card-box-header">
+                <span class="card-box-title">All Quizzes</span>
+                <div class="d-flex gap-2 flex-wrap">
+                    <div class="search-bar">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="quizSearch" placeholder="Search quizzes...">
+                    </div>
+                    <select class="form-select form-select-sm" id="categoryFilter" style="width:auto;">
+                        <option value="">All Categories</option>
+                        <option>Programming</option>
+                        <option>Web Development</option>
+                        <option>Database</option>
+                        <option>Networking</option>
+                        <option>General</option>
+                    </select>
+                    <button class="btn-primary" onclick="openCreateModal()">
+                        <i class="bi bi-plus-lg"></i> Create Quiz
+                    </button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Title</th><th>Category</th><th>Questions</th><th>Time</th><th>Status</th><th>Created</th><th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="quizTableBody">
+                    <?php if (empty($quizzes)): ?>
+                        <tr><td colspan="7">
+                            <div class="empty-state">
+                                <i class="bi bi-journal-x"></i>
+                                <p>No quizzes yet. Click <b>Create Quiz</b> to get started.</p>
+                            </div>
+                        </td></tr>
+                    <?php else: ?>
+                        <?php foreach ($quizzes as $q): ?>
+                        <tr id="quiz-row-<?= $q['id'] ?>">
+                            <td class="fw-700"><?= htmlspecialchars($q['title']) ?></td>
+                            <td><span class="badge-cat"><?= htmlspecialchars($q['category']) ?></span></td>
+                            <td><?= $q['question_count'] ?></td>
+                            <td><?= $q['time_limit'] ?> min</td>
+                            <td>
+                                <button type="button" class="btn btn-sm <?= !empty($q['is_active']) ? 'btn-success' : 'btn-outline-secondary' ?>"
+                                    onclick="toggleQuizActive(<?= $q['id'] ?>, <?= !empty($q['is_active']) ? 0 : 1 ?>)">
+                                    <?= !empty($q['is_active']) ? 'Active' : 'Hidden' ?>
+                                </button>
+                            </td>
+                            <td class="text-muted-sm"><?= date('M j, Y', strtotime($q['created_at'])) ?></td>
+                            <td>
+                                <button class="btn-icon edit me-1" onclick="editQuiz(<?= $q['id'] ?>)" title="Edit"><i class="bi bi-pencil"></i></button>
+                                <button class="btn-icon del"       onclick="deleteQuiz(<?= $q['id'] ?>, '<?= htmlspecialchars(addslashes($q['title'])) ?>')" title="Delete"><i class="bi bi-trash"></i></button>
+                            </td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<?php include __DIR__ . '/../includes/quiz_modal.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>
+<script src="<?= BASE_URL ?>/assets/js/quiz_builder.js"></script>

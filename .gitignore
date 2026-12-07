@@ -1,0 +1,31 @@
+# Local secrets & environment files
+includes/secrets.local.php
+.env
+.env.*
+
+# Local setup / scratch / build folders
+node_modules/
+tmp/
+output/
+.codex-finalizer/
+.token-optimizer/
+create_admin.php
+
+# Uploaded user files (keep uploads/.htaccess)
+uploads/assignments/*
+uploads/submissions/*
+
+# Local documents, slides, and duplicate SQL exports
+*.docx
+*.pdf
+*.pptx
+if0_*.sql
+quiz_deploy.sql
+quiz_platform*.sql
+updates.sql
+
+# OS / Editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
