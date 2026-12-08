@@ -3,12 +3,15 @@
 require_once __DIR__ . '/../includes/config.php';
 require_student();
 
-$uid = $_SESSION['user_id'];
+$uid = (int) $_SESSION['user_id'];
+$filter_sql = semester_filter_sql('s');
 
 $res = mysqli_query($conn, "
-    SELECT r.*, q.title, q.category
-    FROM results r JOIN quizzes q ON q.id = r.quiz_id
-    WHERE r.student_id = $uid
+    SELECT r.*, q.title, q.category, s.subject_code, s.subject_name
+    FROM results r
+    JOIN quizzes q ON q.id = r.quiz_id
+    LEFT JOIN subjects s ON s.id = q.subject_id
+    WHERE r.student_id = $uid $filter_sql
     ORDER BY r.submitted_at DESC
 ");
 
@@ -39,6 +42,7 @@ include __DIR__ . '/../includes/header.php';
     </div>
 
     <div class="page-content">
+        <?php render_semester_filter_bar(); ?>
         <div class="card-box">
             <div class="card-box-header">
                 <span class="card-box-title">My Quiz History</span>
@@ -50,17 +54,18 @@ include __DIR__ . '/../includes/header.php';
             <div class="table-responsive">
                 <table class="table-custom">
                     <thead>
-                        <tr><th>Quiz</th><th>Category</th><th>Score</th><th>Percentage</th><th>Status</th><th>Date</th><th>Review</th></tr>
+                        <tr><th>Subject</th><th>Quiz</th><th>Category</th><th>Score</th><th>Percentage</th><th>Status</th><th>Date</th><th>Review</th></tr>
                     </thead>
                     <tbody id="resultTableBody">
                     <?php if (empty($results)): ?>
-                        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-clipboard-x"></i><p>No results yet. <a href="<?= BASE_URL ?>/student/quizzes.php">Take a quiz!</a></p></div></td></tr>
+                        <tr><td colspan="8"><div class="empty-state"><i class="bi bi-clipboard-x"></i><p>No results yet. <a href="<?= BASE_URL ?>/student/quizzes.php">Take a quiz!</a></p></div></td></tr>
                     <?php else: ?>
                         <?php foreach ($results as $r):
                             $pct    = getPct($r['score'], $r['total_questions']);
                             $passed = $pct >= PASS_MIN;
                         ?>
                         <tr>
+                            <td><span class="badge-cat bg-secondary text-white" title="<?= htmlspecialchars($r['subject_name'] ?? '') ?>"><?= htmlspecialchars($r['subject_code'] ?? '—') ?></span></td>
                             <td class="fw-700"><?= htmlspecialchars($r['title']) ?></td>
                             <td><span class="badge-cat"><?= htmlspecialchars($r['category']) ?></span></td>
                             <td><b><?= $r['score'] ?></b>/<?= $r['total_questions'] ?></td>
@@ -90,5 +95,5 @@ include __DIR__ . '/../includes/header.php';
 </div>
 </div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
-<script src="<?= BASE_URL ?>/assets/js/quiz_take.js"></script>
+<script src="<?= BASE_URL ?>/assets/js/quiz_take.js?v=<?= @filemtime(__DIR__ . '/../assets/js/quiz_take.js') ?: 1 ?>"></script>
 <script>initSearch('resultSearch','resultTableBody');</script>
