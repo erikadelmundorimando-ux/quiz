@@ -326,15 +326,8 @@ function compute_subject_grades($subject_id) {
         $activities['q_' . $q['id']] = $q;
     }
 
-    $assignments = db_fetch_all(
-        'SELECT id, title, max_score FROM assignments WHERE subject_id = ? AND is_active = 1 ORDER BY created_at ASC',
-        'i',
-        (int) $subject_id
-    );
-    foreach ($assignments as $a) {
-        $a['type'] = 'Assignment';
-        $activities['a_' . $a['id']] = $a;
-    }
+    // Purely multiple-choice quiz system: exclude legacy assignments from gradebook activities
+    $assignments = [];
 
     apply_category_weights($activities, $subject);
     [$effective_quiz_weight, $effective_assignment_weight, $active_quiz_count, $active_assignment_count] = effective_grade_weights($subject, $activities);
