@@ -56,6 +56,27 @@ document.getElementById('sidebarToggle')?.addEventListener('click', () => {
     document.getElementById('sidebar')?.classList.toggle('open');
 });
 
+// ── DiceBear Avatars API (with automatic offline fallback to initial) ──
+(function () {
+    const avatarUrl = document.querySelector('meta[name="user-avatar-url"]')?.content || '';
+    if (!avatarUrl) return;
+    document.querySelectorAll('.topbar-user .user-avatar').forEach(el => {
+        const fallbackHtml = el.innerHTML;
+        const img = document.createElement('img');
+        img.src = avatarUrl;
+        img.alt = 'User Avatar';
+        img.className = 'user-avatar-img';
+        img.onerror = function () {
+            el.innerHTML = fallbackHtml;
+        };
+        img.onload = function () {
+            el.style.background = 'transparent';
+        };
+        el.innerHTML = '';
+        el.appendChild(img);
+    });
+})();
+
 // ── Toast helper ──
 window.showToast = function(icon, title, timer = 2000) {
     Swal.fire({

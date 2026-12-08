@@ -497,4 +497,14 @@ function sync_class_section_enrollments($subject_id, $section_id, $prune_other_s
         (int) $section_id
     );
 }
+
+/** Generate a DiceBear Avatars API URL seeded by the user's username or full name. */
+function user_avatar_url(?string $seed = null): string {
+    $val = trim((string) ($seed ?? ($_SESSION['username'] ?? $_SESSION['full_name'] ?? 'user')));
+    if ($val === '') {
+        $val = 'user';
+    }
+    return 'https://api.dicebear.com/9.x/thumbs/svg?seed=' . rawurlencode($val)
+         . '&backgroundColor=dbeafe,e0e7ff,ede9fe,dcfce7';
+}
 ?>
