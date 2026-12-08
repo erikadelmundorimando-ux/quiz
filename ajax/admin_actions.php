@@ -54,6 +54,12 @@ if ($action === 'update_teacher') {
     if ($full_name === '' || $email === '' || $username === '') {
         jsonResponse(['success' => false, 'message' => 'All fields except password are required!']);
     }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        jsonResponse(['success' => false, 'message' => 'Please enter a valid email address.']);
+    }
+    if (preg_match('/\s/', $username)) {
+        jsonResponse(['success' => false, 'message' => 'Username cannot contain spaces.']);
+    }
 
     $conflict = db_fetch_one(
         'SELECT id FROM users WHERE (username = ? OR email = ?) AND id != ? LIMIT 1',
@@ -114,6 +120,12 @@ if ($action === 'update_student') {
 
     if ($full_name === '' || $email === '' || $username === '') {
         jsonResponse(['success' => false, 'message' => 'First Name, Last Name, Email, and Username are required!']);
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        jsonResponse(['success' => false, 'message' => 'Please enter a valid email address.']);
+    }
+    if (preg_match('/\s/', $username)) {
+        jsonResponse(['success' => false, 'message' => 'Username cannot contain spaces.']);
     }
 
     if (is_teacher() && !is_admin() && !teacher_can_access_student((int) $_SESSION['user_id'], $id)) {

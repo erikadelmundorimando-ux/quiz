@@ -63,6 +63,12 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($full_name === '' || $username === '' || $email === '') {
         jsonResponse(['success' => false, 'message' => 'Full name, username, and email are required.']);
     }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        jsonResponse(['success' => false, 'message' => 'Please enter a valid email address.']);
+    }
+    if (preg_match('/\s/', $username)) {
+        jsonResponse(['success' => false, 'message' => 'Username cannot contain spaces.']);
+    }
     if (strlen($password) < 6) {
         jsonResponse(['success' => false, 'message' => 'Password must be at least 6 characters.']);
     }
@@ -76,7 +82,7 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if ($role === 'student' && !empty($_POST['teacher_id'])) {
             $tid = (int) $_POST['teacher_id'];
-            if ($tid > 0) {
+            if ($tid > 0 && db_fetch_one('SELECT id FROM users WHERE id = ? AND role = \'teacher\' LIMIT 1', 'i', $tid)) {
                 $teacher_id = $tid;
             }
         }
@@ -117,7 +123,10 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($role === 'student' && is_admin() && $section_id <= 0) {
         jsonResponse(['success' => false, 'message' => 'Please assign the student to a managed section.']);
     }
-    $section_row = $section_id > 0 ? db_fetch_one('SELECT section_code FROM sections WHERE id=?', 'i', $section_id) : null;
+    $section_row = $section_id > 0 ? db_fetch_one('SELECT section_code FROM sections WHERE id=? AND is_active=1', 'i', $section_id) : null;
+    if ($role === 'student' && is_admin() && !$section_row) {
+        jsonResponse(['success' => false, 'message' => 'Selected section is inactive or does not exist.']);
+    }
     $sec = $section_row['section_code'] ?? ($section !== '' ? $section : null);
 
     if ($teacher_id !== null) {
