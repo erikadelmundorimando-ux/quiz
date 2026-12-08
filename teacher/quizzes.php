@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/config.php';
 require_teacher();
 
-$uid = $_SESSION['user_id'];
+$uid = (int) $_SESSION['user_id'];
 
 $res = mysqli_query($conn, "
     SELECT q.*, COUNT(qs.id) as question_count
@@ -93,7 +93,7 @@ include __DIR__ . '/../includes/header.php';
                             <td class="text-muted-sm"><?= date('M j, Y', strtotime($q['created_at'])) ?></td>
                             <td>
                                 <button class="btn-icon edit me-1" onclick="editQuiz(<?= $q['id'] ?>)" title="Edit"><i class="bi bi-pencil"></i></button>
-                                <button class="btn-icon del"       onclick="deleteQuiz(<?= $q['id'] ?>, '<?= htmlspecialchars(addslashes($q['title'])) ?>')" title="Delete"><i class="bi bi-trash"></i></button>
+                                <button class="btn-icon del"       onclick='deleteQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' title="Delete"><i class="bi bi-trash"></i></button>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -108,4 +108,4 @@ include __DIR__ . '/../includes/header.php';
 
 <?php include __DIR__ . '/../includes/quiz_modal.php'; ?>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
-<script src="<?= BASE_URL ?>/assets/js/quiz_builder.js"></script>
+<script src="<?= BASE_URL ?>/assets/js/quiz_builder.js?v=<?= @filemtime(__DIR__ . '/../assets/js/quiz_builder.js') ?: 1 ?>"></script>

@@ -120,9 +120,20 @@ function saveQuiz() {
     });
 }
 
+function resetAiPanel() {
+    const aiPanel = document.getElementById('aiGeneratorPanel');
+    const aiSugg  = document.getElementById('aiSuggestionsContainer');
+    const aiTopic = document.getElementById('aiTopic');
+    if (aiPanel) aiPanel.style.display = 'none';
+    if (aiSugg) { aiSugg.innerHTML = ''; aiSugg.style.display = 'none'; }
+    if (aiTopic) aiTopic.value = '';
+    aiQuizSuggestions = [];
+}
+
 function editQuiz(id) {
     document.getElementById('modalTitleText').textContent = 'Edit Quiz';
     document.getElementById('questionsContainer').innerHTML = '<div class="text-center py-4"><span class="spinner-border text-primary"></span></div>';
+    resetAiPanel();
     questionCount = 0;
     bootstrap.Modal.getOrCreateInstance(document.getElementById('quizModal')).show();
 
@@ -163,6 +174,9 @@ function toggleQuizActive(id, makeActive) {
         } else {
             Swal.fire({ icon: 'error', title: 'Error', text: data.message });
         }
+    })
+    .catch(() => {
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Could not update quiz visibility. Please try again.' });
     });
 }
 
@@ -278,8 +292,16 @@ function toggleAiGenerator() {
     }
 }
 
+function ensureAiSubjectSelected() {
+    const subjEl = document.getElementById('quizSubject');
+    if (subjEl && !subjEl.value && subjEl.options.length > 1) {
+        subjEl.selectedIndex = 1;
+    }
+    return subjEl?.value || '';
+}
+
 function suggestQuizIdeas() {
-    const subjectId = document.getElementById('quizSubject')?.value || '';
+    const subjectId = ensureAiSubjectSelected();
     const btn = document.getElementById('suggestQuizBtn');
     const container = document.getElementById('aiSuggestionsContainer');
     if (!btn || !container) return;
@@ -346,7 +368,7 @@ function applyQuizSuggestion(idx) {
 }
 
 function generateQuestionsWithAI() {
-    const subjectId  = document.getElementById('quizSubject')?.value || '';
+    const subjectId  = ensureAiSubjectSelected();
     const category   = document.getElementById('quizCategory')?.value || '';
     const topic      = (document.getElementById('aiTopic')?.value || '').trim();
     const amount     = document.getElementById('aiAmount')?.value || '5';
