@@ -19,6 +19,9 @@ const BASE_URL = document.querySelector('meta[name="base-url"]')?.content || '';
                     headers.set('X-CSRF-Token', csrf);
                 }
                 opts.headers = headers;
+                if (opts.body instanceof FormData && !opts.body.has('csrf_token')) {
+                    opts.body.append('csrf_token', csrf);
+                }
             }
         }
         return origFetch.call(this, input, opts);

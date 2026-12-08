@@ -3,9 +3,10 @@
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <!-- Custom JS -->
-    <script src="<?= BASE_URL ?>/assets/js/main.js"></script>
+    <script src="<?= BASE_URL ?>/assets/js/main.js?v=<?= @filemtime(__DIR__ . '/../assets/js/main.js') ?: 1 ?>"></script>
     <?php if (!empty($extraJs)): ?>
-        <script src="<?= BASE_URL ?>/assets/js/<?= htmlspecialchars($extraJs) ?>.js"></script>
+        <?php $extraJsFile = __DIR__ . '/../assets/js/' . basename((string) $extraJs) . '.js'; ?>
+        <script src="<?= BASE_URL ?>/assets/js/<?= htmlspecialchars($extraJs) ?>.js?v=<?= @filemtime($extraJsFile) ?: 1 ?>"></script>
     <?php endif; ?>
     <?php if (!empty($pageScripts)): ?>
         <?= $pageScripts ?>
