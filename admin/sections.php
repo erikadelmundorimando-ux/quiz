@@ -26,7 +26,7 @@ include __DIR__ . '/../includes/header.php';
 <meta name="base-url" content="<?= BASE_URL ?>">
 <div class="app-layout"><?php include __DIR__ . '/../includes/sidebar.php'; ?>
 <div class="main-content">
-    <div class="topbar"><div class="topbar-left"><button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button><span class="topbar-title">Sections</span></div></div>
+    <div class="topbar"><div class="topbar-left"><button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button><span class="topbar-title">Sections</span></div><div class="topbar-right"><div class="topbar-user"><div class="user-avatar" style="background:#ef4444;"><i class="bi bi-shield-lock-fill"></i></div><span><?= htmlspecialchars($_SESSION['full_name']) ?> (Admin)</span></div></div></div>
     <div class="page-content">
         <?php if ($selected_section): ?>
             <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">

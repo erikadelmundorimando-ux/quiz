@@ -29,6 +29,12 @@ include __DIR__ . '/../includes/header.php';
             <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
             <span class="topbar-title">My Classes</span>
         </div>
+        <div class="topbar-right">
+            <div class="topbar-user">
+                <div class="user-avatar"><?= strtoupper(substr($_SESSION['full_name'], 0, 1)) ?></div>
+                <span><?= htmlspecialchars($_SESSION['full_name']) ?></span>
+            </div>
+        </div>
     </div>
 
     <div class="page-content">

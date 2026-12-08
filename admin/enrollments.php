@@ -43,6 +43,12 @@ include __DIR__ . '/../includes/header.php';
             <button class="sidebar-toggle" id="sidebarToggle"><i class="bi bi-list"></i></button>
             <span class="topbar-title">All Enrollments</span>
         </div>
+        <div class="topbar-right">
+            <div class="topbar-user">
+                <div class="user-avatar" style="background:#ef4444;"><i class="bi bi-shield-lock-fill"></i></div>
+                <span><?= htmlspecialchars($_SESSION['full_name']) ?> (Admin)</span>
+            </div>
+        </div>
     </div>
 
     <div class="page-content">
