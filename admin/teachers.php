@@ -219,7 +219,7 @@ document.getElementById('teacherSearch').addEventListener('input', function() {
 function deleteTeacher(id, name) {
     Swal.fire({
         title: 'Delete Instructor?',
-        text: 'All quizzes and assignments created by ' + name + ' will be permanently removed.',
+        text: 'All quizzes and classes created by ' + name + ' will be permanently removed.',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#ef4444',
@@ -248,7 +248,8 @@ function deleteTeacher(id, name) {
                         text: res.message || 'Could not delete instructor.'
                     });
                 }
-            });
+            })
+            .catch(() => Swal.fire('Error', 'Server connection failed.', 'error'));
         }
     });
 }
@@ -322,7 +323,7 @@ function openEditTeacherModal(id, fullname, username, email) {
     document.getElementById('edit_t_username').value = username;
     document.getElementById('edit_t_email').value = email;
     document.getElementById('edit_t_password').value = '';
-    new bootstrap.Modal(document.getElementById('editTeacherModal')).show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('editTeacherModal')).show();
 }
 
 // Save teacher updates via AJAX

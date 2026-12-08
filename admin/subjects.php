@@ -52,7 +52,7 @@ include __DIR__ . '/../includes/header.php';
 
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
             <h2 class="mb-0">All Class Offerings</h2>
-            <button class="btn btn-primary btn-sm" onclick="openSubjectModal()" <?= empty($teachers) ? 'disabled title="Add a teacher first"' : '' ?>>
+            <button class="btn btn-primary btn-sm" onclick="openSubjectModal()" <?= (empty($teachers) || empty($sections)) ? 'disabled title="Add at least one teacher and section first"' : '' ?>>
                 <i class="bi bi-plus-lg"></i> Create Class
             </button>
         </div>

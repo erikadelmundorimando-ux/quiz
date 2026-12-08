@@ -309,7 +309,7 @@ document.getElementById('studentSearch').addEventListener('input', function() {
 function deleteStudent(id, name) {
     Swal.fire({
         title: 'Delete Student?',
-        text: 'All quiz and assignment records for ' + name + ' will be permanently removed.',
+        text: 'All quiz records and enrollments for ' + name + ' will be permanently removed.',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#ef4444',
@@ -338,7 +338,8 @@ function deleteStudent(id, name) {
                         text: res.message || 'Could not delete student.'
                     });
                 }
-            });
+            })
+            .catch(() => Swal.fire('Error', 'Server connection failed.', 'error'));
         }
     });
 }
@@ -417,7 +418,7 @@ function openEditStudentModal(id, fullname, username, email, sectionId, studentN
     document.getElementById('edit_s_student_number').value = studentNumber || '';
     document.getElementById('edit_s_section_id').value = sectionId || '';
     document.getElementById('edit_s_password').value = '';
-    new bootstrap.Modal(document.getElementById('editStudentModal')).show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('editStudentModal')).show();
 }
 
 // Save student updates via AJAX
@@ -432,7 +433,7 @@ function updateStudent() {
     const btn       = document.getElementById('updateStudentBtn');
 
     if (!firstname || !lastname || !email || !username || !sectionId) {
-        Swal.fire('Error', 'First Name, Last Name, Email, and Username are required.', 'error');
+        Swal.fire('Error', 'First Name, Last Name, Section, Email, and Username are required.', 'error');
         return;
     }
 
