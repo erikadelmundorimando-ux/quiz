@@ -2,11 +2,14 @@
 require_once __DIR__ . '/../includes/config.php';
 require_student();
 
-$uid = $_SESSION['user_id'];
+$uid = (int) $_SESSION['user_id'];
 
 $subject_id = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : 0;
+$active_subject = null;
 if ($subject_id > 0 && !student_enrolled_in_subject($uid, $subject_id)) {
     $subject_id = 0;
+} elseif ($subject_id > 0) {
+    $active_subject = db_fetch_one('SELECT subject_code, subject_name FROM subjects WHERE id = ? LIMIT 1', 'i', $subject_id);
 }
 $subject_filter = $subject_id > 0 ? "AND q.subject_id = $subject_id" : "";
 
@@ -51,7 +54,13 @@ include __DIR__ . '/../includes/header.php';
     <div class="page-content">
         <div class="card-box">
             <div class="card-box-header">
-                <span class="card-box-title">Available Quizzes</span>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="card-box-title">Available Quizzes</span>
+                    <?php if ($active_subject): ?>
+                    <span class="badge-cat"><?= htmlspecialchars($active_subject['subject_code'] . ' — ' . $active_subject['subject_name']) ?></span>
+                    <a href="<?= BASE_URL ?>/student/quizzes.php" class="btn btn-outline btn-sm py-0 px-2">Show All</a>
+                    <?php endif; ?>
+                </div>
                 <div class="d-flex gap-2 flex-wrap">
                     <div class="search-bar">
                         <i class="bi bi-search"></i>
@@ -83,13 +92,15 @@ include __DIR__ . '/../includes/header.php';
                             <td><?= $q['attempts'] ?> / <?= $q['attempts_allowed'] ?></td>
                             <td>
                                 <?php if ((int) $q['question_count'] > 0 && (int) $q['attempts'] < (int) $q['attempts_allowed']): ?>
-                                <button class="btn-primary" onclick="startQuiz(<?= $q['id'] ?>, '<?= htmlspecialchars(addslashes($q['title'])) ?>', <?= $q['time_limit'] ?>)">
+                                <button class="btn-primary" onclick='startQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= (int) $q['time_limit'] ?>)'>
                                     <i class="bi bi-play-fill"></i> Start
                                 </button>
                                 <?php elseif ((int) $q['question_count'] <= 0): ?>
                                 <span class="text-muted-sm" title="Instructor has not added questions yet">No questions</span>
                                 <?php else: ?>
-                                <span class="text-muted-sm">No attempts left</span>
+                                <button class="btn-outline btn-sm" onclick='startQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= (int) $q['time_limit'] ?>)'>
+                                    <i class="bi bi-eye"></i> View Attempts
+                                </button>
                                 <?php endif; ?>
                             </td>
                         </tr>

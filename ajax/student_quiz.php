@@ -156,7 +156,7 @@ if ($action === 'get_info' && isset($_GET['id'])) {
     }
 
     $attempts = db_fetch_all(
-        'SELECT * FROM results WHERE quiz_id = ? AND student_id = ? ORDER BY submitted_at ASC',
+        'SELECT * FROM results WHERE quiz_id = ? AND student_id = ? ORDER BY submitted_at ASC, id ASC',
         'ii',
         $quiz_id,
         $student_id

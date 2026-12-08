@@ -96,10 +96,10 @@ function startQuiz(quizId, quizName, timeLimitMin) {
 
 function executeQuiz(quizId, quizName) {
     // Reset state
-    quizData = null; currentQ = 0; userAnswers = {};
+    quizData = null; currentQ = 0; userAnswers = {}; isSubmittingQuiz = false;
     document.getElementById('quizTakeTitle').textContent = quizName;
     document.getElementById('quizTakeBody').innerHTML = '<div class="text-center py-5"><span class="spinner-border text-primary"></span></div>';
-    new bootstrap.Modal(document.getElementById('quizTakeModal')).show();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('quizTakeModal')).show();
 
     fetch(`${TAKE_URL}?action=take&id=${quizId}`)
         .then(parseJsonResponse)
