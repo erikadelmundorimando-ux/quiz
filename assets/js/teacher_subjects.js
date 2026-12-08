@@ -35,7 +35,8 @@
                 (s.subject_code || '') + ' - ' + (s.subject_name || '');
             document.getElementById('settings_quiz_policy').value = s.quiz_score_policy || 'highest';
             document.getElementById('settings_grade_scale').value = s.grade_scale || 'percent';
-            document.getElementById('settings_quiz_weight').value = s.quiz_category_weight ?? 100;
+            const qw = parseFloat(s.quiz_category_weight);
+            document.getElementById('settings_quiz_weight').value = (!isNaN(qw) && Math.abs(qw - 100) < 0.01) ? qw : 100;
             document.getElementById('settings_assign_weight').value = 0;
             updateSettingsWeightHint();
             settingsModal.show();
@@ -63,9 +64,14 @@
             fd.append('grade_scale', document.getElementById('settings_grade_scale').value);
             fd.append('quiz_category_weight', q);
             fd.append('assignment_category_weight', '0');
+            const origText = saveBtn.innerHTML;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
             fetch(baseUrl + '/ajax/subject.php', { method: 'POST', body: fd })
                 .then(parseFn)
                 .then(res => {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = origText;
                     if (res.success) {
                         Swal.fire({ icon: 'success', title: 'Saved', timer: 1200, showConfirmButton: false })
                             .then(() => location.reload());
@@ -73,7 +79,11 @@
                         Swal.fire({ icon: 'error', title: 'Error', text: res.message });
                     }
                 })
-                .catch(() => Swal.fire({ icon: 'error', title: 'Error', text: 'Could not save settings.' }));
+                .catch(() => {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = origText;
+                    Swal.fire({ icon: 'error', title: 'Error', text: 'Could not save settings.' });
+                });
         });
     }
 
