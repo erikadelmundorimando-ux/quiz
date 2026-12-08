@@ -1,0 +1,4 @@
+first_name,last_name,student_number,email,username,password
+Juan,Dela Cruz,2026-0001,juan.delacruz@example.com,jdelacruz,123456
+Maria,Santos,2026-0002,maria.santos@example.com,msantos,
+Jose,Reyes,2026-0003,jose.reyes@example.com,jreyes,MyPass123

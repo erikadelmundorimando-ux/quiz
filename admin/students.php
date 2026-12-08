@@ -50,7 +50,10 @@ include __DIR__ . '/../includes/header.php';
         <div class="card-box">
             <div class="card-box-header">
                 <span class="card-box-title">Student Directory</span>
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-outline btn-sm" data-bs-toggle="modal" data-bs-target="#importStudentsModal">
+                        <i class="bi bi-file-earmark-arrow-up"></i> Import CSV
+                    </button>
                     <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal">
                         <i class="bi bi-person-plus-fill"></i> Add Student
                     </button>
@@ -173,6 +176,51 @@ include __DIR__ . '/../includes/header.php';
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary" id="saveStudentBtn" onclick="saveStudent()">Create Student</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Import Students CSV Modal -->
+<div class="modal fade" id="importStudentsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-spreadsheet me-2 text-primary"></i>Import Students via CSV</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-3">
+                    Upload a CSV file to bulk-register students into a college section and auto-enroll them in that section's classes.
+                    Leave <code>password</code> blank to assign the default password <strong>123456</strong>.
+                </p>
+                <div class="mb-3">
+                    <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline btn-sm">
+                        <i class="bi bi-download"></i> Download CSV Template
+                    </a>
+                </div>
+                <form id="importStudentsForm" onsubmit="return false;">
+                    <div class="mb-3">
+                        <label class="form-label">Target College Section *</label>
+                        <select class="form-select" id="csv_section_id" required>
+                            <option value="">Choose an active section...</option>
+                            <?php foreach ($sections_list as $sec): ?>
+                            <option value="<?= (int) $sec['id'] ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">CSV File *</label>
+                        <input type="file" class="form-control" id="csv_student_file" accept=".csv,text/csv" required>
+                        <div class="form-text">Columns: <code>first_name, last_name, student_number, email, username, password</code> (max 300 rows, 2 MB).</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="importCsvBtn" onclick="importStudentsCsv()">
+                    <i class="bi bi-upload"></i> Import Students
+                </button>
             </div>
         </div>
     </div>
@@ -423,6 +471,62 @@ function updateStudent() {
         Swal.fire('Error', 'Server connection failed.', 'error');
         btn.disabled = false;
         btn.innerHTML = 'Save Changes';
+    });
+}
+
+function importStudentsCsv() {
+    const sectionId = document.getElementById('csv_section_id')?.value || '';
+    const fileInput = document.getElementById('csv_student_file');
+    const file = fileInput?.files?.[0];
+    if (!sectionId) {
+        Swal.fire('Section Required', 'Please select a target college section first.', 'warning');
+        return;
+    }
+    if (!file) {
+        Swal.fire('File Required', 'Please select a .csv file to upload.', 'warning');
+        return;
+    }
+
+    const btn = document.getElementById('importCsvBtn');
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Importing...';
+
+    const fd = new FormData();
+    fd.append('action', 'import_students_csv');
+    fd.append('section_id', sectionId);
+    fd.append('csv_file', file);
+
+    fetch('<?= BASE_URL ?>/ajax/admin_actions.php', { method: 'POST', body: fd })
+    .then(parseJsonResponse)
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        if (fileInput) fileInput.value = '';
+
+        let html = `<p class="mb-2">${escHtml(data.message || '')}</p>`;
+        if (data.default_pw_count > 0) {
+            html += `<p class="small text-muted mb-2">Default password <code>${escHtml(data.default_password || '123456')}</code> applied to ${data.default_pw_count} account(s).</p>`;
+        }
+        if (Array.isArray(data.skipped) && data.skipped.length > 0) {
+            html += `<div class="text-start small border rounded p-2 bg-light" style="max-height:180px;overflow-y:auto"><strong>Skipped rows:</strong><ul class="mb-0 ps-3 mt-1">`
+                  + data.skipped.map(s => `<li>${escHtml(s)}</li>`).join('')
+                  + `</ul></div>`;
+        }
+
+        Swal.fire({
+            icon: data.success ? (data.skipped_count > 0 ? 'warning' : 'success') : 'error',
+            title: data.success ? 'Import Complete' : 'Import Failed',
+            html,
+            width: '560px'
+        }).then(() => {
+            if (data.imported > 0) location.reload();
+        });
+    })
+    .catch(() => {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+        Swal.fire('Error', 'Server connection failed while importing CSV.', 'error');
     });
 }
 </script>

@@ -200,6 +200,66 @@ function registerAndEnroll() {
         });
 }
 
+function importClassCsv() {
+    const subjectId = document.getElementById('enroll_subject_id')?.value || '';
+    const fileInput = document.getElementById('enroll_csv_file');
+    const file = fileInput?.files?.[0];
+    if (!subjectId) {
+        Swal.fire({ icon: 'error', title: 'Error', text: 'No target class selected.' });
+        return;
+    }
+    if (!file) {
+        Swal.fire({ icon: 'warning', title: 'File Required', text: 'Please select a .csv file to upload.' });
+        return;
+    }
+
+    const btn = document.getElementById('enrollCsvBtn');
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Importing...';
+
+    const base = document.querySelector('meta[name="base-url"]')?.content || '';
+    const parseFn = typeof parseJsonResponse === 'function' ? parseJsonResponse : (r => r.json());
+    const fd = new FormData();
+    fd.append('action', 'import_students_csv');
+    fd.append('subject_id', subjectId);
+    fd.append('csv_file', file);
+
+    fetch(base + '/ajax/subject.php', { method: 'POST', body: fd })
+        .then(parseFn)
+        .then(res => {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            if (fileInput) fileInput.value = '';
+
+            let html = `<p class="mb-2">${escapeHtml(res.message || '')}</p>`;
+            if (res.default_pw_count > 0) {
+                html += `<p class="small text-muted mb-2">Default password <code>${escapeHtml(res.default_password || '123456')}</code> applied to ${res.default_pw_count} new account(s).</p>`;
+            }
+            if (Array.isArray(res.skipped) && res.skipped.length > 0) {
+                html += `<div class="text-start small border rounded p-2 bg-light" style="max-height:180px;overflow-y:auto"><strong>Skipped rows:</strong><ul class="mb-0 ps-3 mt-1">`
+                      + res.skipped.map(s => `<li>${escapeHtml(s)}</li>`).join('')
+                      + `</ul></div>`;
+            }
+
+            Swal.fire({
+                icon: res.success ? (res.skipped_count > 0 ? 'warning' : 'success') : 'error',
+                title: res.success ? 'Import Complete' : 'Import Failed',
+                html,
+                width: '560px'
+            }).then(() => {
+                if ((res.imported || 0) > 0 || (res.enrolled_existing || 0) > 0) {
+                    location.reload();
+                }
+            });
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Server connection failed while importing CSV.' });
+        });
+}
+
 function escapeHtml(str) {
     return String(str || '')
         .replace(/&/g, '&amp;')

@@ -1,0 +1,389 @@
+<?php
+// includes/student_csv_import.php
+// Shared, edge-case-hardened CSV student importer for Admin (by Section) and Class List (by Subject).
+
+function csv_clean_cell($val): string {
+    $s = (string) $val;
+    // Strip UTF-8 BOM, non-breaking spaces, and zero-width spaces
+    $s = preg_replace('/^\xEF\xBB\xBF/', '', $s);
+    $s = str_replace(["\xC2\xA0", "\xE2\x80\x8B", "\xE2\x80\x8C", "\xE2\x80\x8D", "\xEF\xBB\xBF"], ' ', $s);
+    $s = preg_replace('/\s+/u', ' ', trim($s));
+    return (string) $s;
+}
+
+function csv_has_formula_prefix(string $val): bool {
+    return $val !== '' && in_array($val[0], ['=', '+', '-', '@'], true);
+}
+
+function csv_detect_delimiter(string $line): string {
+    $line = preg_replace('/^\xEF\xBB\xBF/', '', $line);
+    $counts = [
+        ','  => substr_count($line, ','),
+        ';'  => substr_count($line, ';'),
+        "\t" => substr_count($line, "\t"),
+    ];
+    arsort($counts);
+    $top = array_key_first($counts);
+    return ($counts[$top] > 0) ? $top : ',';
+}
+
+function csv_map_headers(array $row): ?array {
+    $aliases = [
+        'first_name'     => ['first_name', 'firstname', 'first name', 'fname', 'given_name', 'given name'],
+        'last_name'      => ['last_name', 'lastname', 'last name', 'lname', 'surname', 'family_name', 'family name'],
+        'student_number' => ['student_number', 'student number', 'student_id', 'student id', 'id_number', 'id number', 'id#', 'student_no', 'student no'],
+        'email'          => ['email', 'email_address', 'email address', 'e-mail'],
+        'username'       => ['username', 'user_name', 'user name', 'user'],
+        'password'       => ['password', 'pass', 'initial_password', 'initial password'],
+    ];
+
+    $map = [];
+    foreach ($row as $idx => $cell) {
+        $norm = strtolower(csv_clean_cell($cell));
+        foreach ($aliases as $field => $names) {
+            if (in_array($norm, $names, true) && !isset($map[$field])) {
+                $map[$field] = $idx;
+                break;
+            }
+        }
+    }
+
+    // Treat as a header row if at least 3 known columns match
+    return count($map) >= 3 ? $map : null;
+}
+
+function import_students_from_csv(array $file, array $options): array {
+    $mode            = $options['mode'] ?? 'admin_section'; // 'admin_section' | 'subject_class'
+    $section_id      = (int) ($options['section_id'] ?? 0);
+    $subject_id      = (int) ($options['subject_id'] ?? 0);
+    $teacher_id      = isset($options['teacher_id']) && $options['teacher_id'] !== null ? (int) $options['teacher_id'] : null;
+    $defaultPassword = (string) ($options['default_password'] ?? '123456');
+    $maxRows         = 300;
+    $maxBytes        = 2 * 1024 * 1024; // 2 MB
+
+    // 1. Upload & file validation
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return ['success' => false, 'message' => 'Please select a valid CSV file to upload.'];
+    }
+    $size = (int) ($file['size'] ?? 0);
+    if ($size <= 0) {
+        return ['success' => false, 'message' => 'The uploaded CSV file is empty.'];
+    }
+    if ($size > $maxBytes) {
+        return ['success' => false, 'message' => 'CSV file exceeds the 2 MB size limit.'];
+    }
+    $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+    if (!in_array($ext, ['csv', 'txt'], true)) {
+        return ['success' => false, 'message' => 'Invalid file type (.' . $ext . '). Please upload a .csv file.'];
+    }
+
+    $raw = @file_get_contents($file['tmp_name']);
+    if ($raw === false || trim($raw) === '') {
+        return ['success' => false, 'message' => 'Could not read the uploaded CSV file.'];
+    }
+
+    // 2. Reject binary / .xlsx files renamed to .csv
+    if (substr($raw, 0, 4) === "PK\x03\x04" || strpos($raw, "\0") !== false) {
+        return [
+            'success' => false,
+            'message' => 'This looks like an Excel (.xlsx) or binary file. Please use Save As -> CSV (Comma delimited) first.'
+        ];
+    }
+
+    // 3. Normalize encoding (Windows-1252 / Latin-1 -> UTF-8 for accented names like Ñ)
+    if (function_exists('mb_check_encoding') && !mb_check_encoding($raw, 'UTF-8')) {
+        $raw = mb_convert_encoding($raw, 'UTF-8', 'Windows-1252');
+    }
+    // Strip leading UTF-8 BOM and normalize line endings
+    $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw);
+    $raw = str_replace(["\r\n", "\r"], "\n", $raw);
+
+    // 4. Validate target section / subject before processing rows
+    $section_code = null;
+    if ($mode === 'admin_section') {
+        $secRow = $section_id > 0
+            ? db_fetch_one('SELECT id, section_code FROM sections WHERE id = ? AND is_active = 1 LIMIT 1', 'i', $section_id)
+            : null;
+        if (!$secRow) {
+            return ['success' => false, 'message' => 'Please select an active college section before importing.'];
+        }
+        $section_code = $secRow['section_code'];
+    } elseif ($mode === 'subject_class') {
+        if ($subject_id <= 0) {
+            return ['success' => false, 'message' => 'Invalid target subject.'];
+        }
+        $classSec = db_fetch_one(
+            'SELECT s.section_id, sec.section_code FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id WHERE s.id = ? LIMIT 1',
+            'i',
+            $subject_id
+        );
+        if (!$classSec) {
+            return ['success' => false, 'message' => 'Target class offering not found.'];
+        }
+        $section_id = !empty($classSec['section_id']) ? (int) $classSec['section_id'] : 0;
+        $section_code = !empty($classSec['section_code']) ? $classSec['section_code'] : null;
+    }
+
+    // 5. Detect delimiter from first non-empty line & parse via fgetcsv
+    $firstLine = '';
+    foreach (explode("\n", $raw) as $ln) {
+        if (trim($ln) !== '') {
+            $firstLine = $ln;
+            break;
+        }
+    }
+    if ($firstLine === '') {
+        return ['success' => false, 'message' => 'The uploaded CSV file contains no data rows.'];
+    }
+    $delimiter = csv_detect_delimiter($firstLine);
+
+    $stream = fopen('php://temp', 'r+');
+    fwrite($stream, $raw);
+    rewind($stream);
+
+    $rows = [];
+    $lineNo = 0;
+    while (($parsed = fgetcsv($stream, 0, $delimiter)) !== false) {
+        $lineNo++;
+        // Skip completely blank lines
+        $nonEmpty = false;
+        foreach ($parsed as $cell) {
+            if (csv_clean_cell($cell) !== '') {
+                $nonEmpty = true;
+                break;
+            }
+        }
+        if (!$nonEmpty) {
+            continue;
+        }
+        $rows[] = ['line' => $lineNo, 'cells' => $parsed];
+        if (count($rows) > $maxRows + 1) {
+            fclose($stream);
+            return ['success' => false, 'message' => "Too many rows. Maximum {$maxRows} students per CSV import."];
+        }
+    }
+    fclose($stream);
+
+    if (count($rows) === 0) {
+        return ['success' => false, 'message' => 'No valid rows found in CSV file.'];
+    }
+
+    // 6. Header detection (or default positional layout)
+    $headerMap = csv_map_headers($rows[0]['cells']);
+    if ($headerMap !== null) {
+        array_shift($rows);
+    } else {
+        $headerMap = [
+            'first_name'     => 0,
+            'last_name'      => 1,
+            'student_number' => 2,
+            'email'          => 3,
+            'username'       => 4,
+            'password'       => 5,
+        ];
+    }
+
+    if (count($rows) === 0) {
+        return ['success' => false, 'message' => 'CSV contains only a header row and no student records.'];
+    }
+
+    // Hash the default password once for high performance across large batches
+    $defaultPasswordHash = password_hash($defaultPassword, PASSWORD_DEFAULT);
+
+    $imported = 0;
+    $enrolledExisting = 0;
+    $alreadyEnrolled = 0;
+    $defaultPwCount = 0;
+    $skippedAll = [];
+    $seenUsernames = [];
+    $seenEmails = [];
+
+    foreach ($rows as $entry) {
+        $ln = $entry['line'];
+        $c  = $entry['cells'];
+
+        $get = function (string $field) use ($headerMap, $c): string {
+            if (!isset($headerMap[$field])) {
+                return '';
+            }
+            $idx = $headerMap[$field];
+            return isset($c[$idx]) ? csv_clean_cell($c[$idx]) : '';
+        };
+
+        $firstName     = $get('first_name');
+        $lastName      = $get('last_name');
+        $studentNumber = $get('student_number');
+        $email         = strtolower($get('email'));
+        $username      = $get('username');
+        $password      = $get('password');
+
+        // Required fields
+        if ($firstName === '' || $lastName === '' || $email === '' || $username === '') {
+            $skippedAll[] = "Row {$ln}: Missing required field(s) (first_name, last_name, email, username).";
+            continue;
+        }
+
+        // Formula injection guard
+        if (csv_has_formula_prefix($firstName) || csv_has_formula_prefix($lastName) || csv_has_formula_prefix($username) || csv_has_formula_prefix($studentNumber)) {
+            $skippedAll[] = "Row {$ln}: Field cannot start with =, +, -, or @.";
+            continue;
+        }
+
+        // Excel scientific notation guard on student_number
+        if ($studentNumber !== '' && preg_match('/^\d+(\.\d+)?E\+\d+$/i', $studentNumber)) {
+            $skippedAll[] = "Row {$ln}: Student ID '{$studentNumber}' looks corrupted by Excel scientific notation. Format column as Text.";
+            continue;
+        }
+
+        // Email & username format validation
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $skippedAll[] = "Row {$ln}: Invalid email format ('{$email}').";
+            continue;
+        }
+        if (preg_match('/\s|[\x00-\x1F]/', $username)) {
+            $skippedAll[] = "Row {$ln}: Username '{$username}' cannot contain spaces or control characters.";
+            continue;
+        }
+
+        $fullName = trim($firstName . ' ' . $lastName);
+        if (strlen($fullName) > 100 || strlen($username) > 50 || strlen($email) > 100 || strlen($studentNumber) > 50) {
+            $skippedAll[] = "Row {$ln}: One or more fields exceed database column length limits.";
+            continue;
+        }
+
+        // Password: blank -> default 123456; non-blank < 6 -> reject
+        $usedDefaultPw = false;
+        if ($password === '') {
+            $hashed = $defaultPasswordHash;
+            $usedDefaultPw = true;
+        } elseif (strlen($password) < 6) {
+            $skippedAll[] = "Row {$ln}: Password for '{$username}' must be at least 6 characters (or leave blank for default {$defaultPassword}).";
+            continue;
+        } else {
+            $hashed = password_hash($password, PASSWORD_DEFAULT);
+        }
+
+        // In-file duplicate check (case-insensitive)
+        $userKey = strtolower($username);
+        if (isset($seenUsernames[$userKey])) {
+            $skippedAll[] = "Row {$ln}: Duplicate username '{$username}' within the same CSV (already on row {$seenUsernames[$userKey]}).";
+            continue;
+        }
+        if (isset($seenEmails[$email])) {
+            $skippedAll[] = "Row {$ln}: Duplicate email '{$email}' within the same CSV (already on row {$seenEmails[$email]}).";
+            continue;
+        }
+        $seenUsernames[$userKey] = $ln;
+        $seenEmails[$email] = $ln;
+
+        // Database duplicate / collision check
+        $matches = db_fetch_all(
+            'SELECT id, username, email, role FROM users WHERE LOWER(username) = ? OR LOWER(email) = ?',
+            'ss',
+            $userKey,
+            $email
+        );
+
+        if (count($matches) > 1) {
+            $skippedAll[] = "Row {$ln}: Username '{$username}' and email '{$email}' belong to two different existing accounts.";
+            continue;
+        }
+
+        if (count($matches) === 1) {
+            $existing = $matches[0];
+            if (($existing['role'] ?? '') !== 'student') {
+                $skippedAll[] = "Row {$ln}: Username/email belongs to an existing {$existing['role']} account.";
+                continue;
+            }
+            if ($mode === 'admin_section') {
+                $skippedAll[] = "Row {$ln}: Student '{$existing['username']}' ({$existing['email']}) already exists (skipped to protect existing section).";
+                continue;
+            }
+            // mode === 'subject_class': enroll existing student idempotently
+            $existingId = (int) $existing['id'];
+            if (student_enrolled_in_subject($existingId, $subject_id)) {
+                $alreadyEnrolled++;
+            } else {
+                enroll_student_in_subject($existingId, $subject_id);
+                $enrolledExisting++;
+            }
+            continue;
+        }
+
+        // Insert new student account
+        $snParam  = $studentNumber !== '' ? $studentNumber : null;
+        $secIdVal = $section_id > 0 ? $section_id : null;
+        $secLabel = $section_code;
+
+        if ($teacher_id !== null) {
+            $ins = db_execute(
+                'INSERT INTO users (full_name, student_number, section, section_id, email, username, password, role, teacher_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, \'student\', ?)',
+                'sssisssi',
+                $fullName,
+                $snParam,
+                $secLabel,
+                $secIdVal,
+                $email,
+                $username,
+                $hashed,
+                $teacher_id
+            );
+        } else {
+            $ins = db_execute(
+                'INSERT INTO users (full_name, student_number, section, section_id, email, username, password, role, teacher_id)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, \'student\', NULL)',
+                'sssisss',
+                $fullName,
+                $snParam,
+                $secLabel,
+                $secIdVal,
+                $email,
+                $username,
+                $hashed
+            );
+        }
+
+        $newId = (int) ($ins['insert_id'] ?? 0);
+        if (!$ins || $newId <= 0) {
+            $skippedAll[] = "Row {$ln}: Database error while saving '{$username}'.";
+            continue;
+        }
+
+        if ($mode === 'admin_section' && $section_id > 0) {
+            assign_student_section($newId, $section_id);
+        } elseif ($mode === 'subject_class' && $subject_id > 0) {
+            enroll_student_in_subject($newId, $subject_id);
+        }
+
+        $imported++;
+        if ($usedDefaultPw) {
+            $defaultPwCount++;
+        }
+    }
+
+    $skippedCount = count($skippedAll);
+    $displayedSkipped = array_slice($skippedAll, 0, 15);
+    if ($skippedCount > 15) {
+        $displayedSkipped[] = '...and ' . ($skippedCount - 15) . ' more skipped row(s).';
+    }
+
+    $parts = [];
+    if ($imported > 0) $parts[] = "{$imported} new student(s) imported";
+    if ($enrolledExisting > 0) $parts[] = "{$enrolledExisting} existing student(s) enrolled";
+    if ($alreadyEnrolled > 0) $parts[] = "{$alreadyEnrolled} already enrolled";
+    if ($skippedCount > 0) $parts[] = "{$skippedCount} skipped";
+    if (empty($parts)) $parts[] = 'No students were imported';
+
+    return [
+        'success'            => ($imported > 0 || $enrolledExisting > 0 || $alreadyEnrolled > 0),
+        'message'            => implode(', ', $parts) . '.',
+        'imported'           => $imported,
+        'enrolled_existing'  => $enrolledExisting,
+        'already_enrolled'   => $alreadyEnrolled,
+        'skipped_count'      => $skippedCount,
+        'skipped'            => $displayedSkipped,
+        'default_pw_count'   => $defaultPwCount,
+        'default_password'   => $defaultPassword,
+    ];
+}

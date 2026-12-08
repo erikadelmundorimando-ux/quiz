@@ -212,4 +212,19 @@ if ($action === 'register_and_enroll') {
     jsonResponse(['success' => true, 'message' => $full_name . ' registered and added to this class.']);
 }
 
+if ($action === 'import_students_csv') {
+    $subject_id = (int) ($_POST['subject_id'] ?? 0);
+    require_subject_access($subject_id);
+    require_once __DIR__ . '/../includes/student_csv_import.php';
+
+    $file = $_FILES['csv_file'] ?? [];
+    $result = import_students_from_csv($file, [
+        'mode'             => 'subject_class',
+        'subject_id'       => $subject_id,
+        'teacher_id'       => is_teacher() ? $uid : null,
+        'default_password' => '123456',
+    ]);
+    jsonResponse($result);
+}
+
 jsonResponse(['success' => false, 'message' => 'Invalid action.']);

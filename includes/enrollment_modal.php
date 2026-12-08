@@ -20,6 +20,11 @@
                             <i class="bi bi-person-plus"></i> Register New
                         </button>
                     </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabImportCsv" type="button">
+                            <i class="bi bi-file-earmark-arrow-up"></i> Import CSV
+                        </button>
+                    </li>
                 </ul>
 
                 <div class="tab-content">
@@ -77,6 +82,24 @@
                                 <i class="bi bi-person-check"></i> Register &amp; Add to Class
                             </button>
                         </form>
+                    </div>
+                    <div class="tab-pane fade" id="tabImportCsv">
+                        <p class="text-muted small mb-2">
+                            Bulk-import students from a CSV file directly into this class. Existing student accounts will be enrolled automatically; new accounts with a blank password receive default password <strong>123456</strong>.
+                        </p>
+                        <div class="mb-3">
+                            <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline-secondary btn-sm">
+                                <i class="bi bi-download"></i> Download CSV Template
+                            </a>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">CSV File *</label>
+                            <input type="file" class="form-control" id="enroll_csv_file" accept=".csv,text/csv">
+                            <div class="form-text">Columns: <code>first_name, last_name, student_number, email, username, password</code> (max 300 rows, 2 MB).</div>
+                        </div>
+                        <button type="button" class="btn btn-primary w-100" id="enrollCsvBtn" onclick="importClassCsv()">
+                            <i class="bi bi-upload"></i> Import &amp; Enroll Students
+                        </button>
                     </div>
                 </div>
             </div>

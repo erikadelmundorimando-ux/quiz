@@ -207,4 +207,19 @@ if ($action === 'update_student') {
     jsonResponse(['success' => true, 'message' => 'Student updated successfully. Section classes were synchronized.']);
 }
 
+if ($action === 'import_students_csv') {
+    require_admin();
+    require_once __DIR__ . '/../includes/student_csv_import.php';
+
+    $section_id = (int) ($_POST['section_id'] ?? 0);
+    $file = $_FILES['csv_file'] ?? [];
+    $result = import_students_from_csv($file, [
+        'mode'             => 'admin_section',
+        'section_id'       => $section_id,
+        'teacher_id'       => null,
+        'default_password' => '123456',
+    ]);
+    jsonResponse($result);
+}
+
 jsonResponse(['success' => false, 'message' => 'Invalid action.']);
