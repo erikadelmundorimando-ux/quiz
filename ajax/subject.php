@@ -28,7 +28,7 @@ if ($action === 'update_settings') {
         $grade_scale = 'percent';
     }
     if (abs($quiz_cat + $assign_cat - 100) >= 0.01 || $assign_cat != 0.0) {
-        jsonResponse(['success' => false, 'message' => 'Quiz grade must be 100% while assignments are paused.']);
+        jsonResponse(['success' => false, 'message' => 'Quiz grade weight must be 100%.']);
     }
 
     db_execute(

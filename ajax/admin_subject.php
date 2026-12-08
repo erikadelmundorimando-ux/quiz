@@ -27,7 +27,7 @@ if ($action === 'save_subject') {
         $grade_scale = 'percent';
     }
     if (abs($quiz_cat + $assign_cat - 100) >= 0.01 || $assign_cat != 0.0) {
-        jsonResponse(['success' => false, 'message' => 'Quiz grade must be 100% while assignments are paused.']);
+        jsonResponse(['success' => false, 'message' => 'Quiz grade weight must be 100%.']);
     }
 
     $valid_semesters = ['1st Semester', '2nd Semester', 'Summer'];
