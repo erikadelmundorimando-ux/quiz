@@ -16,7 +16,11 @@ while ($row = mysqli_fetch_assoc($subj_res)) {
     $subjects[] = $row;
 }
 
-$selected_subject_id = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : (count($subjects) > 0 ? (int) $subjects[0]['id'] : 0);
+$subject_ids = array_map(static fn($s) => (int) $s['id'], $subjects);
+$selected_subject_id = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : 0;
+if (!in_array($selected_subject_id, $subject_ids, true)) {
+    $selected_subject_id = count($subject_ids) > 0 ? $subject_ids[0] : 0;
+}
 
 $grades = [];
 $activities = [];
@@ -122,7 +126,9 @@ include __DIR__ . '/../includes/header.php';
                             <?php foreach ($grades as $g): ?>
                             <tr>
                                 <td class="fw-bold" style="min-width:140px">
-                                    <?= htmlspecialchars($g['full_name']) ?>
+                                    <a href="<?= BASE_URL ?>/teacher/student_report.php?id=<?= (int) $g['id'] ?>" class="text-decoration-none text-dark">
+                                        <?= htmlspecialchars($g['full_name']) ?>
+                                    </a>
                                     <div class="text-muted small">
                                         <?php if (!empty($g['student_number'])): ?>#<?= htmlspecialchars($g['student_number']) ?><?php endif; ?>
                                     </div>

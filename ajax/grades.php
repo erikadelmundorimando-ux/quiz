@@ -8,7 +8,7 @@ if ($action === 'weight_check') {
     $subject_id = (int) ($_GET['subject_id'] ?? $_POST['subject_id'] ?? 0);
     $uid = (int) $_SESSION['user_id'];
 
-    if (!teacher_owns_subject($uid, $subject_id)) {
+    if (!is_admin() && !teacher_owns_subject($uid, $subject_id)) {
         jsonResponse(['success' => false, 'message' => 'Unauthorized.']);
     }
 

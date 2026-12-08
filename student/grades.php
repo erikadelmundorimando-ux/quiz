@@ -18,7 +18,11 @@ while ($row = mysqli_fetch_assoc($res)) {
     $subjects[] = $row;
 }
 
-$selected_subject_id = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : (count($subjects) > 0 ? (int) $subjects[0]['id'] : 0);
+$subject_ids = array_map(static fn($s) => (int) $s['id'], $subjects);
+$selected_subject_id = isset($_GET['subject_id']) ? (int) $_GET['subject_id'] : 0;
+if (!in_array($selected_subject_id, $subject_ids, true)) {
+    $selected_subject_id = count($subject_ids) > 0 ? $subject_ids[0] : 0;
+}
 $grade_data = null;
 
 if ($selected_subject_id > 0 && student_enrolled_in_subject($uid, $selected_subject_id)) {
@@ -125,7 +129,15 @@ include __DIR__ . '/../includes/header.php';
                                         <span class="badge-cat bg-secondary text-white">Other</span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="fw-bold"><?= htmlspecialchars($act['title']) ?></td>
+                                <td class="fw-bold">
+                                    <?php if ($act['type'] === 'Quiz' && $st === 'missing'): ?>
+                                        <a href="<?= BASE_URL ?>/student/quizzes.php?subject_id=<?= (int) $selected_subject_id ?>" class="text-decoration-none">
+                                            <?= htmlspecialchars($act['title']) ?> <i class="bi bi-box-arrow-up-right small"></i>
+                                        </a>
+                                    <?php else: ?>
+                                        <?= htmlspecialchars($act['title']) ?>
+                                    <?php endif; ?>
+                                </td>
                                 <td>
                                     <span class="badge <?= grade_status_badge_class($st) ?>">
                                         <?= htmlspecialchars($act['status_label'] ?? grade_status_label($st)) ?>
