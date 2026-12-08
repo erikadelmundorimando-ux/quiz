@@ -70,9 +70,6 @@ include __DIR__ . '/../includes/header.php';
                     <a href="<?= BASE_URL ?>/teacher/subjects.php" class="btn btn-primary btn-sm">
                         <i class="bi bi-journal-bookmark"></i> Manage Class Lists
                     </a>
-                    <button class="btn btn-outline btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal">
-                        <i class="bi bi-person-plus-fill"></i> Register Student
-                    </button>
                     <div class="search-bar">
                         <i class="bi bi-search"></i>
                         <input type="text" id="studentSearch" placeholder="Search name or email...">
@@ -131,156 +128,10 @@ include __DIR__ . '/../includes/header.php';
         </div>
     </div>
 </div>
-
-<!-- Add Student Modal -->
-<div class="modal fade" id="addStudentModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Register New Student</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <form id="addStudentForm">
-                    <div class="row mb-3">
-                        <div class="col-6">
-                            <label class="form-label">First Name</label>
-                            <div class="input-icon">
-                                <i class="bi bi-person"></i>
-                                <input type="text" class="form-control" id="s_firstname" placeholder="Juan" required>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label">Last Name</label>
-                            <div class="input-icon">
-                                <i class="bi bi-person"></i>
-                                <input type="text" class="form-control" id="s_lastname" placeholder="Dela Cruz" required>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row mb-3">
-                        <div class="col-6">
-                            <label class="form-label">Student ID #</label>
-                            <input type="text" class="form-control" id="s_student_number" placeholder="e.g. 2025-001">
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label">Section</label>
-                            <input type="text" class="form-control" value="Assigned by admin" disabled>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email Address</label>
-                        <div class="input-icon">
-                            <i class="bi bi-envelope"></i>
-                            <input type="email" class="form-control" id="s_email" placeholder="student@email.com" required>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Username</label>
-                        <div class="input-icon">
-                            <i class="bi bi-at"></i>
-                            <input type="text" class="form-control" id="s_username" placeholder="username" required>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Password</label>
-                        <div class="input-icon">
-                            <i class="bi bi-lock"></i>
-                            <input type="password" class="form-control" id="s_password" placeholder="Min. 6 characters" required>
-                        </div>
-                    </div>
-                    <?php if (!empty($teacher_subjects)): ?>
-                    <div class="mb-2">
-                        <label class="form-label">Choose one or more classes for this student</label>
-                        <?php foreach ($teacher_subjects as $ts): ?>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="enroll_subjects[]" value="<?= $ts['id'] ?>" id="enroll_<?= $ts['id'] ?>" checked>
-                            <label class="form-check-label" for="enroll_<?= $ts['id'] ?>">
-                                <?= htmlspecialchars($ts['subject_code'] . ' — ' . $ts['subject_name'] . ' (' . $ts['semester'] . ')') ?>
-                            </label>
-                        </div>
-                        <?php endforeach; ?>
-                    </div>
-                    <?php else: ?>
-                    <p class="small text-warning"><i class="bi bi-exclamation-triangle"></i> No classes assigned yet. Ask admin to create a subject, then use <a href="<?= BASE_URL ?>/teacher/subjects.php">My Classes</a> to enroll.</p>
-                    <?php endif; ?>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="saveStudentBtn" onclick="saveStudent()">Create Student</button>
-            </div>
-        </div>
-    </div>
-</div>
 </div>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 <script>
-// Live search
-document.getElementById('studentSearch').addEventListener('input', function() {
-    var q = this.value.toLowerCase();
-    document.querySelectorAll('#studentTableBody tr').forEach(function(row) {
-        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-    });
-});
-
-// Save student via AJAX
-function saveStudent() {
-    const firstname = document.getElementById('s_firstname').value.trim();
-    const lastname  = document.getElementById('s_lastname').value.trim();
-    const email     = document.getElementById('s_email').value.trim();
-    const username  = document.getElementById('s_username').value.trim();
-    const password  = document.getElementById('s_password').value;
-    const btn       = document.getElementById('saveStudentBtn');
-
-    if (!firstname || !lastname || !email || !username || !password) {
-        Swal.fire('Error', 'Please fill in all fields.', 'error');
-        return;
-    }
-
-    if (password.length < 6) {
-        Swal.fire('Error', 'Password must be at least 6 characters.', 'error');
-        return;
-    }
-
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Creating...';
-
-    const fd = new FormData();
-    fd.append('action',     'register');
-    fd.append('first_name', firstname);
-    fd.append('last_name',  lastname);
-    fd.append('email',      email);
-    fd.append('username',   username);
-    fd.append('password',   password);
-    fd.append('student_number', document.getElementById('s_student_number').value.trim());
-    document.querySelectorAll('input[name="enroll_subjects[]"]:checked').forEach(cb => {
-        fd.append('subject_ids[]', cb.value);
-    });
-
-    fetch('<?= BASE_URL ?>/ajax/auth.php', { method: 'POST', body: fd })
-    .then(parseJsonResponse)
-    .then(data => {
-        if (data.success) {
-            Swal.fire({
-                icon: 'success',
-                title: 'Student Created!',
-                text: 'New student account has been registered.',
-                timer: 1500,
-                showConfirmButton: false
-            }).then(() => location.reload());
-        } else {
-            Swal.fire('Error', data.message || 'Failed to create student.', 'error');
-            btn.disabled = false;
-            btn.innerHTML = 'Create Student';
-        }
-    })
-    .catch(() => {
-        Swal.fire('Error', 'Server connection failed.', 'error');
-        btn.disabled = false;
-        btn.innerHTML = 'Create Student';
-    });
-}
+initSearch('studentSearch', 'studentTableBody');
 
 </script>

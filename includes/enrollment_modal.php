@@ -15,11 +15,13 @@
                             <i class="bi bi-people"></i> Existing Students
                         </button>
                     </li>
+                    <?php if (is_admin()): ?>
                     <li class="nav-item">
                         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabNew" type="button">
                             <i class="bi bi-person-plus"></i> Register New
                         </button>
                     </li>
+                    <?php endif; ?>
                     <li class="nav-item">
                         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabImportCsv" type="button">
                             <i class="bi bi-file-earmark-arrow-up"></i> Import CSV
@@ -45,6 +47,7 @@
                             <div class="text-center p-3 text-muted">Loading...</div>
                         </div>
                     </div>
+                    <?php if (is_admin()): ?>
                     <div class="tab-pane fade" id="tabNew">
                         <p class="text-muted small">Create a new student account and add them to this class immediately.</p>
                         <form id="registerEnrollForm" onsubmit="return false;">
@@ -83,9 +86,14 @@
                             </button>
                         </form>
                     </div>
+                    <?php endif; ?>
                     <div class="tab-pane fade" id="tabImportCsv">
                         <p class="text-muted small mb-2">
-                            Bulk-import students from a CSV file directly into this class. Existing student accounts will be enrolled automatically; new accounts with a blank password receive default password <strong>123456</strong>.
+                            <?php if (is_admin()): ?>
+                                Bulk-import students from a CSV file directly into this class. Existing student accounts will be enrolled automatically; new accounts with a blank password receive default password <strong>123456</strong>.
+                            <?php else: ?>
+                                Bulk-enroll <strong>existing</strong> student accounts into this class by uploading a CSV file (matched by username or email). New student accounts are created by the administrator.
+                            <?php endif; ?>
                         </p>
                         <div class="mb-3">
                             <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline-secondary btn-sm">

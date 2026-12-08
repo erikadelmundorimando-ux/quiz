@@ -56,7 +56,6 @@ include __DIR__ . '/../includes/header.php';
             Set the quiz grade weight in <a href="<?= BASE_URL ?>/teacher/subjects.php">My Classes → Settings</a>.
             Quizzes in a class share the quiz grade weight equally.
             <span class="badge bg-secondary">Missing</span> = 0%.
-            <span class="badge bg-warning text-dark">Pending</span> = not graded yet.
         </div>
 
         <div class="card-box mb-4">

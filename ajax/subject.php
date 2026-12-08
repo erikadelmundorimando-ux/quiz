@@ -130,6 +130,7 @@ if ($action === 'enroll_student') {
 }
 
 if ($action === 'register_and_enroll') {
+    require_admin();
     $subject_id = (int) ($_POST['subject_id'] ?? 0);
     require_subject_access($subject_id);
 
@@ -222,6 +223,7 @@ if ($action === 'import_students_csv') {
         'mode'             => 'subject_class',
         'subject_id'       => $subject_id,
         'teacher_id'       => is_teacher() ? $uid : null,
+        'allow_create_new' => is_admin(),
         'default_password' => '123456',
     ]);
     jsonResponse($result);

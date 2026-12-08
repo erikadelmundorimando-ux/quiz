@@ -57,6 +57,7 @@ function import_students_from_csv(array $file, array $options): array {
     $section_id      = (int) ($options['section_id'] ?? 0);
     $subject_id      = (int) ($options['subject_id'] ?? 0);
     $teacher_id      = isset($options['teacher_id']) && $options['teacher_id'] !== null ? (int) $options['teacher_id'] : null;
+    $allowCreateNew  = array_key_exists('allow_create_new', $options) ? (bool) $options['allow_create_new'] : true;
     $defaultPassword = (string) ($options['default_password'] ?? '123456');
     $maxRows         = 300;
     $maxBytes        = 2 * 1024 * 1024; // 2 MB
@@ -307,6 +308,11 @@ function import_students_from_csv(array $file, array $options): array {
                 enroll_student_in_subject($existingId, $subject_id);
                 $enrolledExisting++;
             }
+            continue;
+        }
+
+        if (!$allowCreateNew) {
+            $skippedAll[] = "Row {$ln}: Student '{$username}' ({$email}) does not exist yet — ask the administrator to register new accounts.";
             continue;
         }
 

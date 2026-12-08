@@ -46,8 +46,8 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!is_teacher() && !is_admin()) {
-        jsonResponse(['success' => false, 'message' => 'Unauthorized! Only teachers and admins can add accounts.']);
+    if (!is_admin()) {
+        jsonResponse(['success' => false, 'message' => 'Unauthorized! Only administrators can register new accounts.']);
     }
 
     $first_name = clean($_POST['first_name'] ?? '');

@@ -32,18 +32,6 @@ while ($row = mysqli_fetch_assoc($quiz_res)) {
     $quiz_results[] = $row;
 }
 
-$assign_res = mysqli_query($conn, "
-    SELECT s.*, a.title AS assignment_title, a.max_score
-    FROM assignment_submissions s
-    JOIN assignments a ON a.id = s.assignment_id
-    WHERE s.student_id = $student_id AND a.teacher_id = $teacher_id
-    ORDER BY s.submitted_at DESC
-");
-$assignment_results = [];
-while ($row = mysqli_fetch_assoc($assign_res)) {
-    $assignment_results[] = $row;
-}
-
 $pageTitle   = 'Performance Report: ' . $student['full_name'];
 $currentPage = 'students';
 include __DIR__ . '/../includes/header.php';
@@ -134,7 +122,7 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="row g-3 mb-4">
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <div class="stat-card">
                     <div class="stat-icon blue"><i class="bi bi-journal-check"></i></div>
                     <div>
@@ -143,16 +131,7 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
-                <div class="stat-card">
-                    <div class="stat-icon orange"><i class="bi bi-file-earmark-text"></i></div>
-                    <div>
-                        <div class="stat-label">Assignments Submitted</div>
-                        <div class="stat-value"><?= count($assignment_results) ?></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <div class="stat-card">
                     <div class="stat-icon green"><i class="bi bi-calculator"></i></div>
                     <div>
@@ -185,51 +164,6 @@ include __DIR__ . '/../includes/header.php';
                                 <td><b><?= $r['score'] ?></b> / <?= $r['total_questions'] ?> (<?= $pct ?>%)</td>
                                 <td><span class="status-badge <?= $pct >= PASS_MIN ? 'passed' : 'failed' ?>"><?= $pct >= PASS_MIN ? 'Passed' : 'Failed' ?></span></td>
                                 <td class="text-muted-sm"><?= date('M j, Y g:i A', strtotime($r['submitted_at'])) ?></td>
-                            </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="card-box">
-            <div class="card-box-header">
-                <span class="card-box-title">Assignments (detail)</span>
-            </div>
-            <div class="table-responsive">
-                <table class="table-custom">
-                    <thead>
-                        <tr><th>Assignment</th><th>Score</th><th>Status</th><th>Remarks</th><th>Submitted</th></tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($assignment_results)): ?>
-                        <tr><td colspan="5" class="text-center p-4 text-muted">No submissions yet.</td></tr>
-                        <?php else: ?>
-                            <?php foreach ($assignment_results as $s):
-                                $isGraded = $s['score'] !== null && $s['score'] !== '';
-                                $pct = $isGraded ? getPct($s['score'], $s['max_score']) : 0;
-                            ?>
-                            <tr>
-                                <td class="fw-700"><?= htmlspecialchars($s['assignment_title']) ?></td>
-                                <td>
-                                    <?php if ($isGraded): ?>
-                                        <b><?= $s['score'] ?></b> / <?= $s['max_score'] ?> (<?= $pct ?>%)
-                                    <?php else: ?>
-                                        <span class="text-muted-sm">Pending grade</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td>
-                                    <?php if (!$isGraded): ?>
-                                        <span class="status-badge pending">Pending</span>
-                                    <?php elseif ($pct >= PASS_MIN): ?>
-                                        <span class="status-badge passed">Passed</span>
-                                    <?php else: ?>
-                                        <span class="status-badge failed">Failed</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-muted-sm"><?= htmlspecialchars($s['remarks'] ?? '—') ?></td>
-                                <td class="text-muted-sm"><?= $s['submitted_at'] ? date('M j, Y', strtotime($s['submitted_at'])) : '—' ?></td>
                             </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

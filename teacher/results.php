@@ -51,20 +51,6 @@ while ($row = mysqli_fetch_assoc($qres_res)) {
     $quiz_results[] = $row;
 }
 
-// ── All Assignment Submissions ──
-$ares_res = mysqli_query($conn, "
-    SELECT s.*, u.full_name AS student_name, a.title AS assignment_title, a.max_score, a.due_date
-    FROM assignment_submissions s
-    JOIN users       u ON u.id = s.student_id
-    JOIN assignments a ON a.id = s.assignment_id
-    WHERE a.teacher_id = $uid
-    ORDER BY s.submitted_at DESC
-");
-$assignment_results = [];
-while ($row = mysqli_fetch_assoc($ares_res)) {
-    $assignment_results[] = $row;
-}
-
 $pageTitle   = 'Results & Reports';
 $currentPage = 'results';
 include __DIR__ . '/../includes/header.php';
@@ -168,120 +154,48 @@ include __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
-        <!-- Tab Navigation for Individual Results -->
-        <ul class="nav nav-tabs mb-3" id="resultTabs">
-            <li class="nav-item">
-                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#quizTab">
-                    <i class="bi bi-journal-text me-1"></i> Quiz Results
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#assignmentTab">
-                    <i class="bi bi-folder2-open me-1"></i> Assignment Submissions
-                </button>
-            </li>
-        </ul>
-
-        <div class="tab-content">
-            <!-- Quiz Results Tab -->
-            <div class="tab-pane fade show active" id="quizTab">
-                <div class="card-box">
-                    <div class="card-box-header">
-                        <span class="card-box-title">All Quiz Results</span>
-                        <div class="search-bar">
-                            <i class="bi bi-search"></i>
-                            <input type="text" id="quizSearch" placeholder="Search student or quiz...">
-                        </div>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table-custom">
-                            <thead>
-                                <tr><th>Student</th><th>Quiz</th><th>Category</th><th>Score</th><th>Status</th><th>Date</th></tr>
-                            </thead>
-                            <tbody id="quizResultBody">
-                            <?php if (empty($quiz_results)): ?>
-                                <tr><td colspan="6"><div class="empty-state"><i class="bi bi-bar-chart"></i><p>No quiz results yet.</p></div></td></tr>
-                            <?php else: ?>
-                                <?php foreach ($quiz_results as $r):
-                                    $pct    = getPct($r['score'], $r['total_questions']);
-                                    $passed = $pct >= PASS_MIN;
-                                ?>
-                                <tr>
-                                    <td class="fw-700">
-                                        <a href="student_report.php?id=<?= (int) $r['student_id'] ?>" class="text-decoration-none text-dark">
-                                            <?= htmlspecialchars($r['student_name']) ?>
-                                        </a>
-                                    </td>
-                                    <td><?= htmlspecialchars($r['quiz_title']) ?></td>
-                                    <td><span class="badge-cat"><?= htmlspecialchars($r['category']) ?></span></td>
-                                    <td><b><?= $r['score'] ?></b>/<?= $r['total_questions'] ?> <span class="text-muted-sm">(<?= $pct ?>%)</span></td>
-                                    <td>
-                                        <span class="status-badge <?= $passed ? 'passed' : 'failed' ?>">
-                                            <?= $passed ? 'Passed' : 'Failed' ?>
-                                        </span>
-                                    </td>
-                                    <td class="text-muted-sm"><?= date('M j, Y g:i A', strtotime($r['submitted_at'])) ?></td>
-                                </tr>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
+        <!-- All Individual Quiz Results -->
+        <div class="card-box">
+            <div class="card-box-header">
+                <span class="card-box-title">All Quiz Results</span>
+                <div class="search-bar">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="quizSearch" placeholder="Search student or quiz...">
                 </div>
             </div>
-
-            <!-- Assignment Submissions Tab -->
-            <div class="tab-pane fade" id="assignmentTab">
-                <div class="card-box">
-                    <div class="card-box-header">
-                        <span class="card-box-title">Assignment Submissions</span>
-                        <div class="search-bar">
-                            <i class="bi bi-search"></i>
-                            <input type="text" id="assignSearch" placeholder="Search student or assignment...">
-                        </div>
-                    </div>
-                    <div class="table-responsive">
-                        <table class="table-custom">
-                            <thead>
-                                <tr><th>Student</th><th>Assignment</th><th>Score</th><th>Status</th><th>Remarks</th><th>Submitted</th></tr>
-                            </thead>
-                            <tbody id="assignResultBody">
-                            <?php if (empty($assignment_results)): ?>
-                                <tr><td colspan="6"><div class="empty-state"><i class="bi bi-folder-x"></i><p>No assignment submissions yet.</p></div></td></tr>
-                            <?php else: ?>
-                                <?php foreach ($assignment_results as $s):
-                                    $isGraded = $s['score'] !== null;
-                                    $pct = $isGraded ? getPct($s['score'], $s['max_score']) : 0;
-                                    $passed = $isGraded && $pct >= PASS_MIN;
-                                ?>
-                                <tr>
-                                    <td class="fw-700"><?= htmlspecialchars($s['student_name']) ?></td>
-                                    <td><?= htmlspecialchars($s['assignment_title']) ?></td>
-                                    <td>
-                                        <?php if ($isGraded): ?>
-                                            <b><?= $s['score'] ?></b>/<?= $s['max_score'] ?> <span class="text-muted-sm">(<?= $pct ?>%)</span>
-                                        <?php else: ?>
-                                            <span class="text-muted-sm">Not graded</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <?php if (!$isGraded): ?>
-                                            <span class="status-badge pending">Pending</span>
-                                        <?php elseif ($passed): ?>
-                                            <span class="status-badge passed">Passed</span>
-                                        <?php else: ?>
-                                            <span class="status-badge failed">Failed</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td class="text-muted-sm"><?= htmlspecialchars($s['remarks'] ?? '—') ?></td>
-                                    <td class="text-muted-sm"><?= date('M j, Y', strtotime($s['submitted_at'])) ?></td>
-                                </tr>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr><th>Student</th><th>Quiz</th><th>Category</th><th>Score</th><th>Status</th><th>Date</th></tr>
+                    </thead>
+                    <tbody id="quizResultBody">
+                    <?php if (empty($quiz_results)): ?>
+                        <tr><td colspan="6"><div class="empty-state"><i class="bi bi-bar-chart"></i><p>No quiz results yet.</p></div></td></tr>
+                    <?php else: ?>
+                        <?php foreach ($quiz_results as $r):
+                            $pct    = getPct($r['score'], $r['total_questions']);
+                            $passed = $pct >= PASS_MIN;
+                        ?>
+                        <tr>
+                            <td class="fw-700">
+                                <a href="student_report.php?id=<?= (int) $r['student_id'] ?>" class="text-decoration-none text-dark">
+                                    <?= htmlspecialchars($r['student_name']) ?>
+                                </a>
+                            </td>
+                            <td><?= htmlspecialchars($r['quiz_title']) ?></td>
+                            <td><span class="badge-cat"><?= htmlspecialchars($r['category']) ?></span></td>
+                            <td><b><?= $r['score'] ?></b>/<?= $r['total_questions'] ?> <span class="text-muted-sm">(<?= $pct ?>%)</span></td>
+                            <td>
+                                <span class="status-badge <?= $passed ? 'passed' : 'failed' ?>">
+                                    <?= $passed ? 'Passed' : 'Failed' ?>
+                                </span>
+                            </td>
+                            <td class="text-muted-sm"><?= date('M j, Y g:i A', strtotime($r['submitted_at'])) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                    </tbody>
+                </table>
             </div>
         </div>
 
@@ -290,15 +204,5 @@ include __DIR__ . '/../includes/header.php';
 </div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 <script>
-// Simple live search for both tabs
-function liveSearch(inputId, tableBodyId) {
-    document.getElementById(inputId).addEventListener('input', function() {
-        var q = this.value.toLowerCase();
-        document.querySelectorAll('#' + tableBodyId + ' tr').forEach(function(row) {
-            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-        });
-    });
-}
-liveSearch('quizSearch',   'quizResultBody');
-liveSearch('assignSearch', 'assignResultBody');
+initSearch('quizSearch', 'quizResultBody');
 </script>

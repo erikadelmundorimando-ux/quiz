@@ -27,7 +27,7 @@ if ($action === 'weight_check') {
             ? ($info['total'] == 0
                 ? 'Set category weights in My Classes → Settings.'
                 : 'Category weights total 100%.')
-            : 'Warning: Quizzes + Assignments total ' . round($info['total'], 1) . '% (must be 100%). Set in My Classes → Settings.',
+            : 'Warning: Quiz category weight totals ' . round($info['total'], 1) . '% (must be 100%). Set in My Classes → Settings.',
     ]);
 }
 
