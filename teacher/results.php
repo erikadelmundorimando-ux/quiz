@@ -207,7 +207,11 @@ include __DIR__ . '/../includes/header.php';
                                     $passed = $pct >= PASS_MIN;
                                 ?>
                                 <tr>
-                                    <td class="fw-700"><?= htmlspecialchars($r['student_name']) ?></td>
+                                    <td class="fw-700">
+                                        <a href="student_report.php?id=<?= (int) $r['student_id'] ?>" class="text-decoration-none text-dark">
+                                            <?= htmlspecialchars($r['student_name']) ?>
+                                        </a>
+                                    </td>
                                     <td><?= htmlspecialchars($r['quiz_title']) ?></td>
                                     <td><span class="badge-cat"><?= htmlspecialchars($r['category']) ?></span></td>
                                     <td><b><?= $r['score'] ?></b>/<?= $r['total_questions'] ?> <span class="text-muted-sm">(<?= $pct ?>%)</span></td>

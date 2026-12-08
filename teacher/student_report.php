@@ -48,7 +48,7 @@ $pageTitle   = 'Performance Report: ' . $student['full_name'];
 $currentPage = 'students';
 include __DIR__ . '/../includes/header.php';
 ?>
-
+<meta name="base-url" content="<?= BASE_URL ?>">
 <div class="app-layout">
 <?php include __DIR__ . '/../includes/sidebar.php'; ?>
 <div class="main-content">
@@ -108,7 +108,11 @@ include __DIR__ . '/../includes/header.php';
                         <?php else: ?>
                             <?php foreach ($course_grades as $cg): ?>
                             <tr>
-                                <td class="fw-700"><?= htmlspecialchars($cg['subject_code'] . ' — ' . $cg['subject_name']) ?></td>
+                                <td class="fw-700">
+                                    <a href="<?= BASE_URL ?>/teacher/gradebook.php?subject_id=<?= (int) ($cg['subject_id'] ?? $cg['id'] ?? 0) ?>" class="text-decoration-none text-dark">
+                                        <?= htmlspecialchars($cg['subject_code'] . ' — ' . $cg['subject_name']) ?>
+                                    </a>
+                                </td>
                                 <td>
                                     <?php if (!empty($cg['grade_data']['has_pending']) && empty($cg['is_complete'])): ?>
                                         <span class="text-warning">Provisional: <?= htmlspecialchars($cg['grade_display']) ?></span>

@@ -97,7 +97,9 @@ include __DIR__ . '/../includes/header.php';
                         <?php foreach ($students as $s): ?>
                         <tr>
                             <td class="fw-700">
-                                <?= htmlspecialchars($s['full_name']) ?>
+                                <a href="student_report.php?id=<?= (int) $s['id'] ?>" class="text-decoration-none text-dark">
+                                    <?= htmlspecialchars($s['full_name']) ?>
+                                </a>
                             </td>
                             <td class="text-muted-sm"><?= htmlspecialchars($s['email']) ?></td>
                             <td>
