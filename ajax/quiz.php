@@ -377,6 +377,135 @@ function resolve_teacher_subject_label(int $teacher_id, int $subject_id, string 
     return $fallback;
 }
 
+function infer_quiz_category_from_text(string $text): string {
+    $t = strtolower($text);
+    if (preg_match('/\b(sql|database|dbms|rdbms|mysql|postgres|nosql|normalization)\b/', $t)) return 'Database';
+    if (preg_match('/\b(html|css|web|http|rest|api|frontend|backend|javascript|php|react)\b/', $t)) return 'Web Development';
+    if (preg_match('/\b(network|tcp|ip|osi|routing|subnet|dns|firewall|cyber)\b/', $t)) return 'Networking';
+    if (preg_match('/\b(program|code|coding|java|python|c\+\+|oop|algorithm|data structure|integrative|event|software|it\s*\d|cs\s*\d)\b/', $t)) return 'Programming';
+    return 'General';
+}
+
+function map_to_opentdb_category(string $text): int {
+    $t = strtolower($text);
+    if (preg_match('/\b(math|calculus|algebra|statistics|geometry|discrete)\b/', $t)) return 19; // Science: Mathematics
+    if (preg_match('/\b(physics|chemistry|biology|science|anatomy|ecology)\b/', $t)) return 17; // Science & Nature
+    if (preg_match('/\b(history|rizal|philippine|world war|civilization)\b/', $t)) return 23; // History
+    if (preg_match('/\b(geography|earth|climate|map)\b/', $t)) return 22; // Geography
+    if (preg_match('/\b(program|web|database|sql|network|computer|it\s*\d|cs\s*\d|software|code|html|css|php|javascript|python|java|integrative|event)\b/', $t)) return 18; // Science: Computers
+    return 9; // General Knowledge
+}
+
+function call_opentdb_backup(string $subject_label, string $category, string $topic, string $difficulty, int $amount): array {
+    $combined = trim($subject_label . ' ' . $category . ' ' . $topic);
+    $otdbCat = map_to_opentdb_category($combined);
+    $diffMap = ['easy' => 'easy', 'medium' => 'medium', 'hard' => 'hard'];
+    $otdbDiff = $diffMap[strtolower($difficulty)] ?? '';
+
+    $urls = [];
+    if ($otdbDiff !== '') {
+        $urls[] = "https://opentdb.com/api.php?amount={$amount}&category={$otdbCat}&difficulty={$otdbDiff}&type=multiple";
+    }
+    $urls[] = "https://opentdb.com/api.php?amount={$amount}&category={$otdbCat}&type=multiple";
+    if ($otdbCat !== 9) {
+        $urls[] = "https://opentdb.com/api.php?amount={$amount}&category=9&type=multiple";
+    }
+
+    $results = [];
+    $lastErr = 'Backup API (Open Trivia DB) did not return questions.';
+    foreach ($urls as $url) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
+            CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
+        $raw  = curl_exec($ch);
+        $err  = curl_error($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($raw === false) {
+            $lastErr = 'Failed to reach Open Trivia DB backup API: ' . $err;
+            continue;
+        }
+        $dec = json_decode($raw, true);
+        if ($code >= 200 && $code < 300 && isset($dec['response_code']) && (int) $dec['response_code'] === 0 && !empty($dec['results'])) {
+            $results = $dec['results'];
+            break;
+        }
+    }
+
+    if (empty($results)) {
+        return ['ok' => false, 'message' => $lastErr];
+    }
+
+    $questions = [];
+    foreach ($results as $item) {
+        $qText = html_entity_decode((string) ($item['question'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $correct = html_entity_decode((string) ($item['correct_answer'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $incorrect = is_array($item['incorrect_answers'] ?? null) ? $item['incorrect_answers'] : [];
+        if ($qText === '' || $correct === '' || count($incorrect) < 1) {
+            continue;
+        }
+        $allOpts = [['option_text' => $correct, 'is_correct' => 1]];
+        foreach (array_slice($incorrect, 0, 3) as $inc) {
+            $allOpts[] = [
+                'option_text' => html_entity_decode((string) $inc, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'is_correct'  => 0,
+            ];
+        }
+        shuffle($allOpts);
+        $questions[] = [
+            'question_text' => $qText,
+            'options'       => $allOpts,
+        ];
+    }
+
+    if (empty($questions)) {
+        return ['ok' => false, 'message' => 'Backup API returned no usable questions.'];
+    }
+
+    $allowedCats = ['Programming', 'Web Development', 'Database', 'Networking', 'General'];
+    $suggestedCat = in_array($category, $allowedCats, true) ? $category : infer_quiz_category_from_text($combined);
+    $titleTopic = $topic !== '' ? $topic : ($subject_label !== '' ? $subject_label : 'General Knowledge');
+
+    return [
+        'ok'                    => true,
+        'suggested_title'       => $titleTopic . ' Quiz',
+        'suggested_category'    => $suggestedCat,
+        'suggested_description' => "Practice multiple-choice assessment for {$subject_label} ({$difficulty} level).",
+        'questions'             => $questions,
+    ];
+}
+
+function fallback_subject_suggestions(string $subject_label): array {
+    $cat = infer_quiz_category_from_text($subject_label);
+    return [
+        [
+            'title'       => "{$subject_label}: Core Concepts Check",
+            'topic'       => "Core Fundamentals of {$subject_label}",
+            'category'    => $cat,
+            'description' => "Assess students' mastery of foundational concepts in {$subject_label}.",
+        ],
+        [
+            'title'       => "{$subject_label}: Applied Problem Solving",
+            'topic'       => "Practical Applications in {$subject_label}",
+            'category'    => $cat,
+            'description' => "Evaluate applied understanding and real-world problem solving for {$subject_label}.",
+        ],
+        [
+            'title'       => "{$subject_label}: Comprehensive Review Quiz",
+            'topic'       => "Midterm & Final Review for {$subject_label}",
+            'category'    => $cat,
+            'description' => "Comprehensive review quiz covering key lessons in {$subject_label}.",
+        ],
+    ];
+}
+
 if ($action === 'suggest_quiz') {
     $subject_id = (int) ($_POST['subject_id'] ?? 0);
     $subject_label = resolve_teacher_subject_label($teacher_id, $subject_id, 'General Education');
@@ -402,7 +531,12 @@ if ($action === 'suggest_quiz') {
 
     $ai = call_gemini_json($prompt, $schema);
     if (!$ai['ok']) {
-        jsonResponse(['success' => false, 'message' => $ai['message']]);
+        jsonResponse([
+            'success'       => true,
+            'subject_label' => $subject_label,
+            'suggestions'   => fallback_subject_suggestions($subject_label),
+            'source'        => 'fallback',
+        ]);
     }
 
     $allowedCats = ['Programming', 'Web Development', 'Database', 'Networking', 'General'];
@@ -443,10 +577,31 @@ if ($action === 'generate_ai') {
     $topic      = clean($_POST['topic'] ?? '');
     $difficulty = clean($_POST['difficulty'] ?? 'Medium');
     $amount     = max(1, min(15, (int) ($_POST['amount'] ?? 5)));
+    $api_source = strtolower(trim((string) ($_POST['api_source'] ?? 'auto')));
+    if (!in_array($api_source, ['auto', 'gemini', 'opentdb'], true)) {
+        $api_source = 'auto';
+    }
 
     $subject_label = resolve_teacher_subject_label($teacher_id, $subject_id, $category ?: 'General Education');
     if ($topic === '' && $subject_label === '') {
         jsonResponse(['success' => false, 'message' => 'Please select a subject or enter a topic.']);
+    }
+
+    // Direct backup API mode (Open Trivia DB)
+    if ($api_source === 'opentdb') {
+        $bk = call_opentdb_backup($subject_label, $category, $topic, $difficulty, $amount);
+        if (!$bk['ok']) {
+            jsonResponse(['success' => false, 'message' => $bk['message']]);
+        }
+        jsonResponse([
+            'success'               => true,
+            'source'                => 'opentdb',
+            'suggested_title'       => $bk['suggested_title'],
+            'suggested_category'    => $bk['suggested_category'],
+            'suggested_description' => $bk['suggested_description'],
+            'questions'             => $bk['questions'],
+            'message'               => 'Generated ' . count($bk['questions']) . ' questions using Open Trivia DB (Backup API).'
+        ]);
     }
 
     $topicClause = $topic !== ''
@@ -482,6 +637,20 @@ if ($action === 'generate_ai') {
 
     $ai = call_gemini_json($prompt, $schema);
     if (!$ai['ok']) {
+        if ($api_source === 'auto') {
+            $bk = call_opentdb_backup($subject_label, $category, $topic, $difficulty, $amount);
+            if ($bk['ok']) {
+                jsonResponse([
+                    'success'               => true,
+                    'source'                => 'opentdb_fallback',
+                    'suggested_title'       => $bk['suggested_title'],
+                    'suggested_category'    => $bk['suggested_category'],
+                    'suggested_description' => $bk['suggested_description'],
+                    'questions'             => $bk['questions'],
+                    'message'               => 'Gemini API was temporarily busy — generated ' . count($bk['questions']) . ' questions using Open Trivia DB (Backup API).'
+                ]);
+            }
+        }
         jsonResponse(['success' => false, 'message' => $ai['message']]);
     }
 

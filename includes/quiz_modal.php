@@ -87,11 +87,19 @@ while($s_row = mysqli_fetch_assoc($subj_res)){
               </div>
               <div id="aiSuggestionsContainer" class="mb-2" style="display:none;"></div>
               <div class="row g-2 align-items-end">
-                <div class="col-md-5">
+                <div class="col-md-4">
                   <label class="form-label small mb-1">Topic / Lesson <span class="text-muted">(optional)</span></label>
-                  <input type="text" class="form-control form-control-sm" id="aiTopic" placeholder="Leave blank to auto-pick for Subject">
+                  <input type="text" class="form-control form-control-sm" id="aiTopic" placeholder="Leave blank to auto-pick">
                 </div>
-                <div class="col-md-2">
+                <div class="col-md-3">
+                  <label class="form-label small mb-1">API Source</label>
+                  <select class="form-select form-select-sm" id="aiSource">
+                    <option value="auto" selected>Auto (Gemini + Backup)</option>
+                    <option value="gemini">Gemini AI Only</option>
+                    <option value="opentdb">Open Trivia DB (Backup)</option>
+                  </select>
+                </div>
+                <div class="col-md-1">
                   <label class="form-label small mb-1">Count</label>
                   <select class="form-select form-select-sm" id="aiAmount">
                     <option value="3">3</option>
@@ -108,7 +116,7 @@ while($s_row = mysqli_fetch_assoc($subj_res)){
                     <option value="Hard">Hard</option>
                   </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                   <button type="button" class="btn-primary btn-sm w-100" id="generateAiBtn" onclick="generateQuestionsWithAI()">
                     <i class="bi bi-magic"></i> Generate
                   </button>
