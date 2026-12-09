@@ -400,14 +400,8 @@ function compute_subject_grades($subject_id) {
         }
     }
 
-    $ar_rows = db_fetch_all(
-        'SELECT s.student_id, s.assignment_id, s.score, s.submitted_at
-         FROM assignment_submissions s
-         JOIN assignments a ON a.id = s.assignment_id
-         WHERE a.subject_id = ? AND a.is_active = 1',
-        'i',
-        (int) $subject_id
-    );
+    // Purely multiple-choice quiz system: skip legacy assignment_submissions query
+    $ar_rows = [];
     foreach ($ar_rows as $ar) {
         $sid = (int) $ar['student_id'];
         $aid = (int) $ar['assignment_id'];
