@@ -116,6 +116,16 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
     $sn = $student_number !== '' ? $student_number : null;
+    if ($sn !== null) {
+        $sn_existing = db_fetch_one(
+            'SELECT id FROM users WHERE student_number = ? LIMIT 1',
+            's',
+            $sn
+        );
+        if ($sn_existing) {
+            jsonResponse(['success' => false, 'message' => 'Student Number is already registered!']);
+        }
+    }
     if ($role === 'student' && $section_id <= 0 && $section !== '') {
         $managed = db_fetch_one('SELECT id,section_code FROM sections WHERE section_code=? AND is_active=1 ORDER BY id DESC LIMIT 1', 's', $section);
         $section_id = (int) ($managed['id'] ?? 0);

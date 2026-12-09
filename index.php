@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/config.php';
 if (is_logged_in()) {
-    if (!isset($_SESSION['role'])) {
+    if (!in_array($_SESSION['role'] ?? '', ['admin', 'teacher', 'student'], true)) {
         session_destroy();
         header('Location: ' . BASE_URL . '/index.php');
         exit;
@@ -154,9 +154,10 @@ if (is_logged_in()) {
     });
 
     function doLogin() {
+        const btn      = document.getElementById('loginBtn');
+        if (btn.disabled) return;
         const username = document.getElementById('f_username').value.trim();
         const password = document.getElementById('f_password').value;
-        const btn      = document.getElementById('loginBtn');
         const errDiv   = document.getElementById('loginErr');
         const errMsg   = document.getElementById('loginErrMsg');
 
@@ -171,11 +172,12 @@ if (is_logged_in()) {
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Signing in...';
 
+        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
         const fd = new FormData();
         fd.append('username', username);
         fd.append('password', password);
+        if (csrf) fd.append('csrf_token', csrf);
 
-        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
         fetch(BASE + '/ajax/auth.php', {
             method: 'POST',
             headers: csrf ? { 'X-CSRF-Token': csrf } : {},
@@ -194,7 +196,7 @@ if (is_logged_in()) {
                     confirmButtonColor: '#2563eb'
                 });
                 btn.disabled = false;
-                btn.innerHTML = 'Login';
+                btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Sign In';
             }
         })
         .catch(err => {
