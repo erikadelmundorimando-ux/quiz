@@ -31,6 +31,25 @@ if ($action === 'delete_teacher') {
         jsonResponse(['success' => false, 'message' => 'You cannot delete your own account.']);
     }
 
+    $owned_subjects = (int) (db_fetch_one('SELECT COUNT(*) AS c FROM subjects WHERE teacher_id = ?', 'i', $id)['c'] ?? 0);
+    $owned_quizzes  = (int) (db_fetch_one('SELECT COUNT(*) AS c FROM quizzes WHERE teacher_id = ?', 'i', $id)['c'] ?? 0);
+    if ($owned_subjects > 0 || $owned_quizzes > 0) {
+        $parts = [];
+        if ($owned_subjects > 0) {
+            $parts[] = $owned_subjects . ' class' . ($owned_subjects === 1 ? '' : 'es');
+        }
+        if ($owned_quizzes > 0) {
+            $parts[] = $owned_quizzes . ' quiz' . ($owned_quizzes === 1 ? '' : 'zes');
+        }
+        jsonResponse([
+            'success' => false,
+            'message' => 'Cannot delete this teacher because they are assigned to ' . implode(' and ', $parts) . '. Reassign or remove those first.'
+        ]);
+    }
+
+    db_execute('UPDATE sections SET adviser_id = NULL WHERE adviser_id = ?', 'i', $id);
+    db_execute('UPDATE users SET teacher_id = NULL WHERE teacher_id = ?', 'i', $id);
+
     $res = db_execute('DELETE FROM users WHERE id = ? AND role = \'teacher\'', 'i', $id);
     if ($res && $res['affected'] > 0) {
         jsonResponse(['success' => true, 'message' => 'Teacher deleted.']);
@@ -142,6 +161,17 @@ if ($action === 'update_student') {
     if ($conflict) {
         jsonResponse(['success' => false, 'message' => 'Username or Email is already taken by another user.']);
     }
+    if ($sn !== null) {
+        $sn_conflict = db_fetch_one(
+            'SELECT id FROM users WHERE student_number = ? AND id != ? LIMIT 1',
+            'si',
+            $sn,
+            $id
+        );
+        if ($sn_conflict) {
+            jsonResponse(['success' => false, 'message' => 'Student Number is already assigned to another student.']);
+        }
+    }
 
     if ($password !== '' && strlen($password) < 6) {
         jsonResponse(['success' => false, 'message' => 'Password must be at least 6 characters.']);
@@ -215,8 +245,9 @@ if ($action === 'update_student') {
 
     if (is_admin() && $section_id > 0) {
         assign_student_section($id, $section_id);
+        jsonResponse(['success' => true, 'message' => 'Student updated successfully. Section classes were synchronized.']);
     }
-    jsonResponse(['success' => true, 'message' => 'Student updated successfully. Section classes were synchronized.']);
+    jsonResponse(['success' => true, 'message' => 'Student updated successfully.']);
 }
 
 if ($action === 'import_students_csv') {

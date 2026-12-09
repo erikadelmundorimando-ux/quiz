@@ -50,6 +50,19 @@ if ($action === 'save_subject') {
         jsonResponse(['success' => false, 'message' => 'Selected instructor is not valid.']);
     }
 
+    $dup_offering = db_fetch_one(
+        'SELECT id FROM subjects WHERE subject_code = ? AND section_id = ? AND semester = ? AND school_year = ? AND id != ? LIMIT 1',
+        'sissi',
+        $subject_code,
+        $section_id,
+        $semester,
+        $school_year,
+        $id
+    );
+    if ($dup_offering) {
+        jsonResponse(['success' => false, 'message' => 'A class offering for this subject, section, semester, and school year already exists.']);
+    }
+
     $catalog = db_fetch_one('SELECT id FROM subject_catalog WHERE subject_code=? LIMIT 1', 's', $subject_code);
     if ($catalog) {
         $catalog_id = (int) $catalog['id'];

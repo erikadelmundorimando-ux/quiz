@@ -70,6 +70,9 @@ if ($action === 'submit') {
     }
 
     $total = count($correctMap);
+    if ($total <= 0) {
+        jsonResponse(['success' => false, 'message' => 'This quiz currently has no valid questions. Please contact your instructor.']);
+    }
     $score = 0;
     foreach ($correctMap as $qId => $correctOptId) {
         if (isset($answers[$qId]) && (int) $answers[$qId] === (int) $correctOptId) {

@@ -4,6 +4,8 @@
 
 require_once __DIR__ . '/../includes/config.php';
 require_teacher();
+header('Location: ' . BASE_URL . '/teacher/quizzes.php');
+exit;
 
 $uid = $_SESSION['user_id'];
 
