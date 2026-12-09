@@ -89,7 +89,7 @@ function renderStudentCheckboxes(students, enrolled) {
             </label>`;
     });
     document.getElementById('studentList').innerHTML = html
-        || '<div class="p-3 text-muted text-center">No students available to add. Use the <b>Register New</b> tab.</div>';
+        || '<div class="p-3 text-muted text-center">No students available to add yet.</div>';
 }
 
 function populateQuickAdd(students, enrolled) {
@@ -136,7 +136,9 @@ function filterEnrollStudents() {
     if (!el) return;
     const val = el.value.toLowerCase();
     document.querySelectorAll('.student-item').forEach(item => {
-        item.style.display = item.innerText.toLowerCase().includes(val) ? 'flex' : 'none';
+        const matches = item.innerText.toLowerCase().includes(val);
+        item.classList.toggle('d-flex', matches);
+        item.classList.toggle('d-none', !matches);
     });
 }
 

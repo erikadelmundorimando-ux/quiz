@@ -146,6 +146,12 @@ if ($action === 'register_and_enroll') {
     if (!$full_name || !$email || !$username || !$password) {
         jsonResponse(['success' => false, 'message' => 'Name, email, username, and password are required.']);
     }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        jsonResponse(['success' => false, 'message' => 'Please enter a valid email address.']);
+    }
+    if (preg_match('/\s/', $username)) {
+        jsonResponse(['success' => false, 'message' => 'Username cannot contain spaces.']);
+    }
     if (strlen($password) < 6) {
         jsonResponse(['success' => false, 'message' => 'Password must be at least 6 characters.']);
     }
@@ -161,6 +167,12 @@ if ($action === 'register_and_enroll') {
     }
 
     $sn = $student_number !== '' ? $student_number : null;
+    if ($sn !== null) {
+        $sn_existing = db_fetch_one('SELECT id FROM users WHERE student_number = ? LIMIT 1', 's', $sn);
+        if ($sn_existing) {
+            jsonResponse(['success' => false, 'message' => 'Student Number is already assigned to another student.']);
+        }
+    }
     $sec = $section !== '' ? $section : null;
     $classSec = db_fetch_one(
         'SELECT s.section_id, sec.section_code FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id WHERE s.id = ? LIMIT 1',
