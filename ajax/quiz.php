@@ -294,9 +294,7 @@ function call_gemini_json(string $prompt, array $responseSchema): array {
     $modelsToTry = array_values(array_unique([
         GEMINI_MODEL,
         'gemini-flash-lite-latest',
-        'gemini-3.5-flash-lite',
         'gemini-flash-latest',
-        'gemini-3.5-flash',
     ]));
     $rawResponse = false;
     $curlErr     = '';
@@ -315,8 +313,8 @@ function call_gemini_json(string $prompt, array $responseSchema): array {
                 'X-goog-api-key: ' . GEMINI_API_KEY,
             ],
             CURLOPT_POSTFIELDS     => json_encode($payload),
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT        => 20,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 12,
             CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
             CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1,
             CURLOPT_SSL_VERIFYPEER => true,
@@ -330,7 +328,7 @@ function call_gemini_json(string $prompt, array $responseSchema): array {
         if ($rawResponse !== false && $httpCode >= 200 && $httpCode < 300) {
             break;
         }
-        if ($rawResponse !== false && !in_array($httpCode, [429, 500, 503], true)) {
+        if ($rawResponse !== false && !in_array($httpCode, [404, 429, 500, 503], true)) {
             break;
         }
     }
