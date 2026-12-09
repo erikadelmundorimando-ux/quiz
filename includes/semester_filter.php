@@ -51,13 +51,10 @@ function render_semester_filter_bar($teacher_id = null) {
     $options = semester_filter_options($teacher_id);
     $cur_sy = $_SESSION['filter_school_year'] ?? '';
     $cur_sem = $_SESSION['filter_semester'] ?? '';
-    $action = htmlspecialchars($_SERVER['REQUEST_URI'] ?? '');
-    $qpos = strpos($action, '?');
-    if ($qpos !== false) {
-        $action = substr($action, 0, $qpos);
-    }
+    $action = (string) (parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '');
+    $action_escaped = htmlspecialchars($action, ENT_QUOTES, 'UTF-8');
     ?>
-    <form method="GET" action="<?= $action ?>" class="d-flex flex-wrap gap-2 align-items-center semester-filter-bar mb-3 p-2 rounded" style="background:var(--bg-secondary, #f8fafc);">
+    <form method="GET" action="<?= $action_escaped ?>" class="d-flex flex-wrap gap-2 align-items-center semester-filter-bar mb-3 p-2 rounded" style="background:var(--bg-secondary, #f8fafc);">
         <span class="small text-muted fw-600"><i class="bi bi-funnel"></i> Term filter:</span>
         <select name="filter_school_year" class="form-select form-select-sm" style="width:auto;min-width:130px;">
             <option value="">All school years</option>
@@ -77,7 +74,7 @@ function render_semester_filter_bar($teacher_id = null) {
         </select>
         <button type="submit" class="btn btn-primary btn-sm">Apply</button>
         <?php if (semester_filter_active()): ?>
-        <a href="<?= htmlspecialchars($action) ?>?clear_semester_filter=1" class="btn btn-outline btn-sm">Clear</a>
+        <a href="<?= $action_escaped ?>?clear_semester_filter=1" class="btn btn-outline btn-sm">Clear</a>
         <?php endif; ?>
     </form>
     <?php
