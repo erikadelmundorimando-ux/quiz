@@ -47,7 +47,7 @@ include __DIR__ . '/../includes/header.php';
 
         <div class="mb-4">
             <h2 class="mb-1">Assigned Subjects</h2>
-            <p class="text-muted mb-0">Add existing students or register new ones for each class.</p>
+            <p class="text-muted mb-0">Manage existing student enrollments and quiz grading settings for each class.</p>
         </div>
 
         <div class="row g-4">
@@ -71,7 +71,7 @@ include __DIR__ . '/../includes/header.php';
                             <h4 class="mb-1"><?= htmlspecialchars($s['subject_name']) ?></h4>
                             <p class="text-muted small mb-2"><?= htmlspecialchars($s['semester']) ?> | <?= htmlspecialchars($s['school_year']) ?></p>
                             <p class="small mb-3">
-                                <span class="badge-cat">Quizzes <?= round((float)($s['quiz_category_weight'] ?? 50), 0) ?>%</span>
+                                <span class="badge-cat">Quizzes <?= round((float)($s['quiz_category_weight'] ?? DEFAULT_QUIZ_CATEGORY_WEIGHT), 0) ?>%</span>
                                 <br class="d-md-none">
                                 <span class="badge-cat mt-1 d-inline-block">Quiz: <?= ucfirst($s['quiz_score_policy'] ?? 'highest') ?></span>
                             </p>
@@ -151,6 +151,7 @@ include __DIR__ . '/../includes/header.php';
 <?php include __DIR__ . '/../includes/enrollment_modal.php'; ?>
 <?php
 $extraJs = 'enrollment';
-$pageScripts = '<script src="' . BASE_URL . '/assets/js/teacher_subjects.js"></script>';
+$tsVer = @filemtime(__DIR__ . '/../assets/js/teacher_subjects.js') ?: 1;
+$pageScripts = '<script src="' . BASE_URL . '/assets/js/teacher_subjects.js?v=' . $tsVer . '"></script>';
 include __DIR__ . '/../includes/footer.php';
 ?>
