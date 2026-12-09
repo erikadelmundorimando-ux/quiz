@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/config.php';
 require_login(); // Ensure user is logged in
+jsonResponse(['success' => false, 'message' => 'Assignments are disabled in this multiple-choice quiz system.'], 410);
 
 $action = $_POST['action'] ?? $_GET['action'] ?? '';
 
