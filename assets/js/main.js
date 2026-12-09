@@ -12,7 +12,9 @@ const BASE_URL = document.querySelector('meta[name="base-url"]')?.content || '';
         const opts = init ? Object.assign({}, init) : {};
         const method = String(opts.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
         if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-            const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const reqUrl = typeof input === 'string' ? input : (input instanceof Request ? input.url : '');
+            const isSameOrigin = !reqUrl || reqUrl.startsWith('/') || reqUrl.startsWith(window.location.origin) || (BASE_URL && reqUrl.startsWith(BASE_URL));
+            const csrf = isSameOrigin ? (document.querySelector('meta[name="csrf-token"]')?.content || '') : '';
             if (csrf) {
                 const headers = new Headers(opts.headers || (input instanceof Request ? input.headers : undefined));
                 if (!headers.has('X-CSRF-Token')) {
@@ -51,9 +53,17 @@ window.parseJsonResponse = function(response) {
     });
 };
 
-// ── Sidebar Toggle ──
-document.getElementById('sidebarToggle')?.addEventListener('click', () => {
-    document.getElementById('sidebar')?.classList.toggle('open');
+// ── Sidebar Toggle (with mobile outside-click dismiss) ──
+const sidebarEl = document.getElementById('sidebar');
+const sidebarToggleEl = document.getElementById('sidebarToggle');
+sidebarToggleEl?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    sidebarEl?.classList.toggle('open');
+});
+document.addEventListener('click', (e) => {
+    if (sidebarEl?.classList.contains('open') && !sidebarEl.contains(e.target) && !sidebarToggleEl?.contains(e.target)) {
+        sidebarEl.classList.remove('open');
+    }
 });
 
 // ── DiceBear Avatars API (with automatic offline fallback to initial) ──
