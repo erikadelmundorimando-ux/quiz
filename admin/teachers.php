@@ -72,10 +72,10 @@ include __DIR__ . '/../includes/header.php';
                             <td class="text-muted-sm"><?= htmlspecialchars($t['email']) ?></td>
                             <td><span class="badge-cat"><?= $t['quiz_count'] ?></span></td>
                             <td style="text-align:center">
-                                <button class="btn-icon view" title="Edit Teacher" onclick="openEditTeacherModal(<?= $t['id'] ?>, '<?= htmlspecialchars(addslashes($t['full_name'])) ?>', '<?= htmlspecialchars(addslashes($t['username'])) ?>', '<?= htmlspecialchars(addslashes($t['email'])) ?>')">
+                                <button class="btn-icon view" title="Edit Teacher" onclick='openEditTeacherModal(<?= (int) $t['id'] ?>, <?= json_encode((string) $t['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) $t['username'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) $t['email'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                                     <i class="bi bi-pencil-square" style="color: var(--accent-cyan)"></i>
                                 </button>
-                                <button class="btn-icon del" title="Delete Teacher" onclick="deleteTeacher(<?= $t['id'] ?>, '<?= htmlspecialchars(addslashes($t['full_name'])) ?>')">
+                                <button class="btn-icon del" title="Delete Teacher" onclick='deleteTeacher(<?= (int) $t['id'] ?>, <?= json_encode((string) $t['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                                     <i class="bi bi-trash3"></i>
                                 </button>
                             </td>
@@ -219,7 +219,7 @@ document.getElementById('teacherSearch').addEventListener('input', function() {
 function deleteTeacher(id, name) {
     Swal.fire({
         title: 'Delete Instructor?',
-        text: 'All quizzes and classes created by ' + name + ' will be permanently removed.',
+        text: 'Delete instructor account for ' + name + '? (Instructors with assigned classes or quizzes must be reassigned first.)',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#ef4444',
