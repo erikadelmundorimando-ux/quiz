@@ -97,10 +97,10 @@ include __DIR__ . '/../includes/header.php';
                             </td>
                             <td><span class="badge-cat"><?= $s['quiz_count'] ?></span></td>
                             <td style="text-align:center">
-                                <button class="btn-icon view" title="Edit Student" onclick="openEditStudentModal(<?= $s['id'] ?>, '<?= htmlspecialchars(addslashes($s['full_name'])) ?>', '<?= htmlspecialchars(addslashes($s['username'])) ?>', '<?= htmlspecialchars(addslashes($s['email'])) ?>', '<?= $s['section_id'] ?? '' ?>', '<?= htmlspecialchars(addslashes($s['student_number'] ?? '')) ?>')">
+                                <button class="btn-icon view" title="Edit Student" onclick='openEditStudentModal(<?= (int) $s['id'] ?>, <?= json_encode((string) $s['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) $s['username'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) $s['email'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) ($s['section_id'] ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) ($s['student_number'] ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                                     <i class="bi bi-pencil-square" style="color: var(--accent-cyan)"></i>
                                 </button>
-                                <button class="btn-icon del" title="Delete Student" onclick="deleteStudent(<?= $s['id'] ?>, '<?= htmlspecialchars(addslashes($s['full_name'])) ?>')">
+                                <button class="btn-icon del" title="Delete Student" onclick='deleteStudent(<?= (int) $s['id'] ?>, <?= json_encode((string) $s['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                                     <i class="bi bi-trash3"></i>
                                 </button>
                             </td>
