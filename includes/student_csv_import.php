@@ -198,6 +198,7 @@ function import_students_from_csv(array $file, array $options): array {
     $skippedAll = [];
     $seenUsernames = [];
     $seenEmails = [];
+    $seenStudentNumbers = [];
 
     foreach ($rows as $entry) {
         $ln = $entry['line'];
@@ -318,6 +319,19 @@ function import_students_from_csv(array $file, array $options): array {
 
         // Insert new student account
         $snParam  = $studentNumber !== '' ? $studentNumber : null;
+        if ($snParam !== null) {
+            $snKey = strtolower($snParam);
+            if (isset($seenStudentNumbers[$snKey])) {
+                $skippedAll[] = "Row {$ln}: Duplicate Student ID '{$snParam}' within the same CSV (already on row {$seenStudentNumbers[$snKey]}).";
+                continue;
+            }
+            $snExists = db_fetch_one('SELECT id FROM users WHERE LOWER(student_number) = ? LIMIT 1', 's', $snKey);
+            if ($snExists) {
+                $skippedAll[] = "Row {$ln}: Student ID '{$snParam}' is already assigned to an existing student.";
+                continue;
+            }
+            $seenStudentNumbers[$snKey] = $ln;
+        }
         $secIdVal = $section_id > 0 ? $section_id : null;
         $secLabel = $section_code;
 
