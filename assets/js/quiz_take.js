@@ -148,8 +148,9 @@ function renderQuestion() {
 
     const optHtml = q.options.map((opt, i) => {
         const sel = userAnswers[q.id] === opt.id ? 'selected' : '';
+        const letter = 'ABCD'[i] || String.fromCharCode(65 + i);
         return `<button class="option-btn ${sel}" onclick="selectOption(${q.id}, ${opt.id}, this)">
-            <span class="option-letter">${'ABCD'[i]}</span>
+            <span class="option-letter">${letter}</span>
             ${escHtml(opt.option_text)}
         </button>`;
     }).join('');
@@ -295,7 +296,11 @@ function submitQuiz(timeUp = false) {
             .then(parseJsonResponse)
             .then(data => {
                 isSubmittingQuiz = false;
-                if (!data.success) { Swal.fire('Error', data.message, 'error'); return; }
+                if (!data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('quizTakeModal'))?.hide();
+                    Swal.fire('Error', data.message, 'error');
+                    return;
+                }
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('quizTakeModal')).hide();
                 currentResultId = data.result_id;
 
@@ -315,7 +320,8 @@ function submitQuiz(timeUp = false) {
             })
             .catch(() => {
                 isSubmittingQuiz = false;
-                Swal.fire({ icon: 'error', title: 'Error', text: 'Could not submit quiz.' });
+                if (quizData) renderQuestion();
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Could not submit quiz. Your answers are preserved — please try again.' });
             });
     };
 
@@ -399,3 +405,13 @@ function reviewAnswers(resultId) {
 function escHtml(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const takeModalEl = document.getElementById('quizTakeModal');
+    if (takeModalEl) {
+        takeModalEl.addEventListener('hidden.bs.modal', () => {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        });
+    }
+});
