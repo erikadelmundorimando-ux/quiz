@@ -132,11 +132,8 @@ function get_subject_weight_total($subject_id) {
         (int) $subject_id
     )['c'] ?? 0);
 
-    $assign_count = (int) (db_fetch_one(
-        'SELECT COUNT(*) AS c FROM assignments WHERE subject_id = ? AND is_active = 1',
-        'i',
-        (int) $subject_id
-    )['c'] ?? 0);
+    // Purely multiple-choice quiz system — legacy assignments are excluded from weight calculations
+    $assign_count = 0;
 
     [$quiz_w, $assign_w] = effective_grade_weights($subject, array_merge(
         array_fill(0, $quiz_count, ['type' => 'Quiz']),
