@@ -8,8 +8,8 @@ $uid = $_SESSION['user_id'];
 // ── Overall Stats ──
 $stats_res = mysqli_query($conn, "
     SELECT
-        COUNT(r.id)                                   AS total_attempts,
-        AVG((r.score / r.total_questions) * 100)     AS avg_score
+        COUNT(r.id)                                                 AS total_attempts,
+        AVG((r.score / NULLIF(r.total_questions, 0)) * 100)         AS avg_score
     FROM results r
     JOIN quizzes q ON q.id = r.quiz_id
     WHERE q.teacher_id = $uid
@@ -22,10 +22,10 @@ $qr_res = mysqli_query($conn, "
         q.id,
         q.title,
         q.category,
-        COUNT(r.id)                                   AS total_takers,
-        ROUND(AVG((r.score / r.total_questions)*100)) AS avg_pct,
-        SUM(CASE WHEN (r.score/r.total_questions)*100 >= " . PASS_MIN . " THEN 1 ELSE 0 END) AS passed_count,
-        SUM(CASE WHEN (r.score/r.total_questions)*100 <  " . PASS_MIN . " THEN 1 ELSE 0 END) AS failed_count
+        COUNT(r.id)                                                 AS total_takers,
+        ROUND(AVG((r.score / NULLIF(r.total_questions, 0)) * 100))  AS avg_pct,
+        SUM(CASE WHEN (r.score / NULLIF(r.total_questions, 0)) * 100 >= " . PASS_MIN . " THEN 1 ELSE 0 END) AS passed_count,
+        SUM(CASE WHEN (r.score / NULLIF(r.total_questions, 0)) * 100 <  " . PASS_MIN . " THEN 1 ELSE 0 END) AS failed_count
     FROM quizzes q
     LEFT JOIN results r ON r.quiz_id = q.id
     WHERE q.teacher_id = $uid
@@ -142,9 +142,13 @@ include __DIR__ . '/../includes/header.php';
                             <td><span style="color:var(--success);font-weight:700"><?= $qr['passed_count'] ?></span></td>
                             <td><span style="color:var(--danger);font-weight:700"><?= $qr['failed_count'] ?></span></td>
                             <td>
-                                <span class="status-badge <?= $pass_rate >= 50 ? 'passed' : 'failed' ?>">
-                                    <?= $pass_rate ?>%
-                                </span>
+                                <?php if ((int) $qr['total_takers'] === 0): ?>
+                                    <span class="text-muted-sm">No attempts</span>
+                                <?php else: ?>
+                                    <span class="status-badge <?= $pass_rate >= 50 ? 'passed' : 'failed' ?>">
+                                        <?= $pass_rate ?>%
+                                    </span>
+                                <?php endif; ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>

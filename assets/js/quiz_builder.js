@@ -36,18 +36,21 @@ function addQuestion(data = null) {
         { option_text: '', is_correct: 0 }
     ];
 
-    let optionsHtml = opts.map((opt, i) => `
+    let optionsHtml = opts.map((opt, i) => {
+        const letter = letters[i] || String.fromCharCode(65 + i);
+        return `
         <div class="option-row">
             <input type="hidden" name="questions[${idx}][option_ids][${i}]" value="${Number(opt.id || 0)}">
-            <span style="width:24px;font-size:13px;font-weight:700;color:var(--text-muted)">${letters[i]}</span>
+            <span style="width:24px;font-size:13px;font-weight:700;color:var(--text-muted)">${letter}</span>
             <input type="text" class="form-control form-control-sm" name="questions[${idx}][options][${i}]"
-                   placeholder="Option ${letters[i]}" value="${escHtml(opt.option_text)}" required>
+                   placeholder="Option ${letter}" value="${escHtml(opt.option_text)}" required>
             <label class="correct-radio d-flex align-items-center gap-1" title="Mark as correct">
                 <input type="radio" name="questions[${idx}][correct]" value="${i}" ${opt.is_correct ? 'checked' : ''}>
                 <small style="font-size:11px;font-weight:600;color:var(--success)">✓</small>
             </label>
         </div>
-    `).join('');
+    `;
+    }).join('');
 
     const html = `
     <div class="question-card" id="${qId}">
@@ -74,10 +77,12 @@ function renumberQuestions() {
 
 function removeQuestion(id) {
     const el = document.getElementById(id);
-    if (document.querySelectorAll('.question-card').length <= 1) {
+    if (!el || el.classList.contains('removing')) return;
+    if (document.querySelectorAll('.question-card:not(.removing)').length <= 1) {
         showToast('warning', 'Quiz must have at least one question.');
         return;
     }
+    el.classList.add('removing');
     el.style.transition = 'opacity .2s';
     el.style.opacity = '0';
     setTimeout(() => { el.remove(); renumberQuestions(); }, 200);
