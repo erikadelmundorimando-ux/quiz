@@ -60,6 +60,9 @@ include __DIR__ . '/../includes/header.php';
         <?php if (empty($teachers)): ?>
         <div class="alert alert-warning">Add at least one <a href="<?= BASE_URL ?>/admin/teachers.php">instructor</a> before creating subjects.</div>
         <?php endif; ?>
+        <?php if (empty($sections)): ?>
+        <div class="alert alert-warning">Create at least one active <a href="<?= BASE_URL ?>/admin/sections.php">section</a> before creating class offerings.</div>
+        <?php endif; ?>
 
         <div class="card-box">
             <div class="table-responsive">
@@ -186,7 +189,7 @@ include __DIR__ . '/../includes/header.php';
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" onclick="saveSubject()">Save Class</button>
+                <button type="button" class="btn btn-primary" id="saveSubjectBtn" onclick="saveSubject()">Save Class</button>
             </div>
         </div>
     </div>
@@ -255,16 +258,24 @@ function saveSubject() {
     }
     fd.append('quiz_category_weight', qw);
     fd.append('assignment_category_weight', aw);
+    const btn = document.getElementById('saveSubjectBtn');
+    if (btn && btn.disabled) return;
+    const origHtml = btn ? btn.innerHTML : 'Save Class';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...'; }
     fetch(baseUrl + '/ajax/admin_subject.php', { method: 'POST', body: fd })
     .then(parseJsonResponse)
     .then(res => {
+        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
         if (res.success) {
             Swal.fire({ icon: 'success', title: 'Saved', text: res.message, timer: 1500, showConfirmButton: false }).then(() => location.reload());
         } else {
             Swal.fire({ icon: 'error', title: 'Error', text: res.message });
         }
     })
-    .catch(() => Swal.fire({ icon: 'error', title: 'Error', text: 'Could not save class offering.' }));
+    .catch(() => {
+        if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Could not save class offering.' });
+    });
 }
 
 function deleteSubject(id) {
