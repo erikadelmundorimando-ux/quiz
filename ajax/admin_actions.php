@@ -63,6 +63,9 @@ if ($action === 'update_teacher') {
     }
 
     $id = (int) ($_POST['id'] ?? 0);
+    if ($id <= 0 || !db_fetch_one('SELECT id FROM users WHERE id = ? AND role = \'teacher\' LIMIT 1', 'i', $id)) {
+        jsonResponse(['success' => false, 'message' => 'Teacher not found.']);
+    }
     $first_name = clean($_POST['first_name'] ?? '');
     $last_name  = clean($_POST['last_name'] ?? '');
     $full_name  = trim($first_name . ' ' . $last_name);
@@ -121,6 +124,9 @@ if ($action === 'update_teacher') {
 
 if ($action === 'update_student') {
     $id = (int) ($_POST['id'] ?? 0);
+    if ($id <= 0 || !db_fetch_one('SELECT id FROM users WHERE id = ? AND role = \'student\' LIMIT 1', 'i', $id)) {
+        jsonResponse(['success' => false, 'message' => 'Student not found.']);
+    }
     $first_name = clean($_POST['first_name'] ?? '');
     $last_name  = clean($_POST['last_name'] ?? '');
     $full_name  = trim($first_name . ' ' . $last_name);
