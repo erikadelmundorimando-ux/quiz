@@ -76,6 +76,9 @@ if ($action === 'save_subject') {
     }
 
     if ($id > 0) {
+        if (!db_fetch_one('SELECT id FROM subjects WHERE id = ? LIMIT 1', 'i', $id)) {
+            jsonResponse(['success' => false, 'message' => 'Class offering not found.']);
+        }
         db_execute(
             'UPDATE subjects SET catalog_subject_id=?, subject_code=?, subject_name=?, semester=?, school_year=?, teacher_id=?, section_id=?, quiz_score_policy=?, grade_scale=?, quiz_category_weight=?, assignment_category_weight=? WHERE id=?',
             'issssiissddi',
@@ -92,6 +95,8 @@ if ($action === 'save_subject') {
             $assign_cat,
             $id
         );
+        // Keep quizzes attached to this class aligned with the assigned instructor
+        db_execute('UPDATE quizzes SET teacher_id = ? WHERE subject_id = ?', 'ii', $teacher_id, $id);
         $saved_id = $id;
     } else {
         $ins = db_execute(

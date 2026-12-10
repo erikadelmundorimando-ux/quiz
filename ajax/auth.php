@@ -31,7 +31,7 @@ if ($action === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($user && password_verify($password, $user['password'])) {
         session_regenerate_id(true);
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        $detectedRole = !empty($user['role']) ? $user['role'] : 'student';
+        $detectedRole = in_array($user['role'] ?? '', ['admin', 'teacher', 'student'], true) ? $user['role'] : 'student';
         $_SESSION['user_id']   = $user['id'];
         $_SESSION['username']  = $user['username'];
         $_SESSION['full_name'] = $user['full_name'];
