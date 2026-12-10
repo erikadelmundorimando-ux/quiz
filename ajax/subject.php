@@ -222,6 +222,9 @@ if ($action === 'register_and_enroll') {
     }
 
     enroll_student_in_subject($new_id, $subject_id);
+    if ($section_id) {
+        sync_student_section_enrollments($new_id, $section_id);
+    }
     jsonResponse(['success' => true, 'message' => $full_name . ' registered and added to this class.']);
 }
 

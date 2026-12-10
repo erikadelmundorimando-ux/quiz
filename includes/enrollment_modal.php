@@ -113,7 +113,7 @@
             </div>
             <div class="modal-footer border-0 pt-0">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-primary" onclick="saveEnrollments()">
+                <button type="button" class="btn btn-primary" id="saveEnrollmentsBtn" onclick="saveEnrollments()">
                     <i class="bi bi-check-circle"></i> Save Class List
                 </button>
             </div>

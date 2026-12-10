@@ -36,6 +36,8 @@ function openEnrollmentModal(subjectId, subjectName) {
     nameEl.textContent = subjectName;
     const searchEl = document.getElementById('enrollStudentSearch');
     if (searchEl) searchEl.value = '';
+    const saveBtn = document.getElementById('saveEnrollmentsBtn');
+    if (saveBtn) saveBtn.disabled = true;
     listEl.innerHTML = '<div class="text-center p-3 text-muted">Loading students...</div>';
     if (quickEl) {
         quickEl.innerHTML = '<option value="">Quick add one student...</option>';
@@ -55,6 +57,7 @@ function openEnrollmentModal(subjectId, subjectName) {
             }
             renderStudentCheckboxes(res.students || [], res.enrolled || []);
             populateQuickAdd(res.students || [], res.enrolled || []);
+            if (saveBtn) saveBtn.disabled = false;
         })
         .catch(err => {
             console.error(err);
@@ -143,11 +146,14 @@ function filterEnrollStudents() {
 }
 
 function saveEnrollments() {
+    const saveBtn = document.getElementById('saveEnrollmentsBtn');
+    if (saveBtn && saveBtn.disabled) return;
     const subjectId = document.getElementById('enroll_subject_id').value;
     const checkboxes = document.querySelectorAll('#studentList input[type="checkbox"]:checked');
     const studentIds = Array.from(checkboxes).map(c => c.value);
     const base = document.querySelector('meta[name="base-url"]').content;
     const parseFn = typeof parseJsonResponse === 'function' ? parseJsonResponse : (r => r.json());
+    if (saveBtn) saveBtn.disabled = true;
     const fd = new FormData();
     fd.append('action', 'save_enrollments');
     fd.append('subject_id', subjectId);
@@ -155,6 +161,7 @@ function saveEnrollments() {
     fetch(base + '/ajax/subject.php', { method: 'POST', body: fd })
         .then(parseFn)
         .then(res => {
+            if (saveBtn) saveBtn.disabled = false;
             if (res.success) {
                 Swal.fire({ icon: 'success', title: 'Saved', text: res.message, timer: 1500, showConfirmButton: false })
                     .then(() => location.reload());
@@ -163,6 +170,7 @@ function saveEnrollments() {
             }
         })
         .catch(() => {
+            if (saveBtn) saveBtn.disabled = false;
             Swal.fire({ icon: 'error', title: 'Error', text: 'Could not save class list. Please try again.' });
         });
 }
