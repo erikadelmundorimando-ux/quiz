@@ -101,17 +101,24 @@ include __DIR__ . '/../includes/header.php';
                                         <?= htmlspecialchars($cg['subject_code'] . ' — ' . $cg['subject_name']) ?>
                                     </a>
                                 </td>
+                                <?php $hasActivities = !empty($cg['grade_data']['activities']); ?>
                                 <td>
-                                    <?php if (!empty($cg['grade_data']['has_pending']) && empty($cg['is_complete'])): ?>
+                                    <?php if (!$hasActivities): ?>
+                                        <span class="text-muted">—</span>
+                                    <?php elseif (!empty($cg['grade_data']['has_pending']) && empty($cg['is_complete'])): ?>
                                         <span class="text-warning">Provisional: <?= htmlspecialchars($cg['grade_display']) ?></span>
                                     <?php else: ?>
                                         <b><?= htmlspecialchars($cg['grade_display']) ?></b>
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <span class="status-badge <?= $cg['passing'] ? 'passed' : 'failed' ?>">
-                                        <?= $cg['passing'] ? 'Passing' : 'Below ' . PASS_MIN . '%' ?>
-                                    </span>
+                                    <?php if (!$hasActivities): ?>
+                                        <span class="badge bg-secondary">No quizzes yet</span>
+                                    <?php else: ?>
+                                        <span class="status-badge <?= $cg['passing'] ? 'passed' : 'failed' ?>">
+                                            <?= $cg['passing'] ? 'Passing' : 'Below ' . PASS_MIN . '%' ?>
+                                        </span>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                             <?php endforeach; ?>

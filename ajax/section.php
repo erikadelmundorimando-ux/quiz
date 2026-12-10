@@ -26,6 +26,9 @@ if ($action === 'save') {
     }
     $adviser = $adviser_id > 0 ? $adviser_id : null;
     if ($id > 0) {
+        if (!db_fetch_one('SELECT id FROM sections WHERE id=?', 'i', $id)) {
+            jsonResponse(['success' => false, 'message' => 'Section not found.']);
+        }
         db_execute(
             'UPDATE sections SET section_code=?,program=?,year_level=?,school_year=?,adviser_id=? WHERE id=?',
             'ssssii', $code, $program, $year_level, $school_year, $adviser, $id

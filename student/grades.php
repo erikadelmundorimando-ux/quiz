@@ -83,7 +83,11 @@ include __DIR__ . '/../includes/header.php';
             <?php endif; ?>
 
             <div class="p-4 bg-light border-bottom text-center">
-                <?php if (!empty($grade_data['has_pending']) && empty($grade_data['is_complete'])): ?>
+                <?php if (empty($grade_data['activities'])): ?>
+                <h3 class="mb-1">Final Grade</h3>
+                <h1 class="display-4 fw-bold text-muted">—</h1>
+                <p class="text-muted mb-0">No quizzes in this class yet · Passing: <?= PASS_MIN ?>%</p>
+                <?php elseif (!empty($grade_data['has_pending']) && empty($grade_data['is_complete'])): ?>
                 <p class="text-warning small mb-2"><i class="bi bi-hourglass-split"></i> Some work is not graded yet — showing <strong>provisional</strong> standing</p>
                 <h1 class="display-5 fw-bold text-primary">
                     <?= format_grade_display($grade_data['provisional_grade'] ?? 0, $wi['grade_scale'] ?? 'percent') ?>
@@ -98,9 +102,10 @@ include __DIR__ . '/../includes/header.php';
                     <?= !empty($grade_data['passing']) ? 'Passed' : 'Failed' ?> · Passing: <?= PASS_MIN ?>%
                 </p>
                 <?php endif; ?>
+                <?php $qCount = (int) ($wi['quiz_count'] ?? 0); ?>
                 <p class="text-muted small mt-2 mb-0">
                     Quizzes: <strong><?= round($wi['quiz_weight'] ?? 0, 0) ?>%</strong> of final
-                    (<?= (int) ($wi['quiz_count'] ?? 0) ?> quizzes, <?= round($wi['per_quiz_weight'] ?? 0, 1) ?>% each).
+                    (<?= $qCount ?> <?= $qCount === 1 ? 'quiz' : 'quizzes' ?>, <?= $qCount > 0 ? round($wi['per_quiz_weight'] ?? 0, 1) . '% each' : 'none yet' ?>).
                     Quiz rule: <strong><?= ucfirst($wi['quiz_policy'] ?? 'highest') ?></strong> attempt.
                 </p>
             </div>

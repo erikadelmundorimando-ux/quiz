@@ -156,7 +156,10 @@ include __DIR__ . '/../includes/header.php';
                                 </td>
                                 <?php endforeach; ?>
                                 <td class="bg-light text-center">
-                                    <?php if (!empty($g['has_pending']) && !$g['is_complete']): ?>
+                                    <?php if (empty($activities)): ?>
+                                        <span class="text-muted fw-semibold">—</span>
+                                        <div class="text-muted" style="font-size:10px">No quizzes yet</div>
+                                    <?php elseif (!empty($g['has_pending']) && !$g['is_complete']): ?>
                                         <div class="small text-warning mb-1">In progress</div>
                                         <b><?= format_grade_display($g['provisional_grade'] ?? 0, $weight_info['grade_scale'] ?? 'percent') ?></b>
                                         <div class="text-muted" style="font-size:10px">provisional</div>
@@ -164,9 +167,9 @@ include __DIR__ . '/../includes/header.php';
                                         <b class="<?= ($g['display_grade'] ?? 0) >= PASS_MIN ? 'text-success' : 'text-danger' ?>">
                                             <?= htmlspecialchars($g['grade_display']) ?>
                                         </b>
-                                    <?php endif; ?>
-                                    <?php if (!empty($g['is_complete'])): ?>
-                                        <div class="text-muted" style="font-size:10px"><?= ($g['display_grade'] ?? 0) >= PASS_MIN ? 'Passed' : 'Failed' ?></div>
+                                        <?php if (!empty($g['is_complete'])): ?>
+                                            <div class="text-muted" style="font-size:10px"><?= ($g['display_grade'] ?? 0) >= PASS_MIN ? 'Passed' : 'Failed' ?></div>
+                                        <?php endif; ?>
                                     <?php endif; ?>
                                 </td>
                             </tr>
