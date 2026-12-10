@@ -374,6 +374,9 @@ function import_students_from_csv(array $file, array $options): array {
             assign_student_section($newId, $section_id);
         } elseif ($mode === 'subject_class' && $subject_id > 0) {
             enroll_student_in_subject($newId, $subject_id);
+            if ($section_id > 0) {
+                sync_student_section_enrollments($newId, $section_id);
+            }
         }
 
         $imported++;
