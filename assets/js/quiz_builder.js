@@ -136,16 +136,27 @@ function resetAiPanel() {
 }
 
 function editQuiz(id) {
+    const form = document.getElementById('quizForm');
+    if (form) form.reset();
+    document.getElementById('quiz_id').value = 0;
     document.getElementById('modalTitleText').textContent = 'Edit Quiz';
     document.getElementById('questionsContainer').innerHTML = '<div class="text-center py-4"><span class="spinner-border text-primary"></span></div>';
     resetAiPanel();
     questionCount = 0;
-    bootstrap.Modal.getOrCreateInstance(document.getElementById('quizModal')).show();
+    const saveBtn = document.getElementById('saveQuizBtn');
+    if (saveBtn) saveBtn.disabled = true;
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('quizModal'));
+    modal.show();
 
     fetch(`${AJAX_URL}?action=get&id=${id}`)
     .then(parseJsonResponse)
     .then(data => {
-        if (!data.success) { Swal.fire('Error', data.message, 'error'); return; }
+        if (saveBtn) saveBtn.disabled = false;
+        if (!data.success) {
+            modal.hide();
+            Swal.fire('Error', data.message, 'error');
+            return;
+        }
         const q = data.quiz;
         document.getElementById('quiz_id').value = q.id;
         document.getElementById('quizTitle').value = q.title;
@@ -160,7 +171,9 @@ function editQuiz(id) {
         else { q.questions.forEach(question => addQuestion(question)); }
     })
     .catch(() => {
+        if (saveBtn) saveBtn.disabled = false;
         document.getElementById('questionsContainer').innerHTML = '';
+        modal.hide();
         Swal.fire('Error', 'Could not load quiz details. Please try again.', 'error');
     });
 }
@@ -260,8 +273,12 @@ function parseCSVAndAddQuestions(csvText) {
             const opt2 = parts.pop().trim();
             const opt1 = parts.pop().trim();
             const questionText = parts.join(',').replace(/^"|"$/g, '').trim();
+            if (!questionText) return;
+            if (addedCount === 0 && /^question/i.test(questionText) && isNaN(parseInt(correctStr, 10))) {
+                return; // Skip CSV header row
+            }
             
-            let correctIndex = parseInt(correctStr) - 1; // 1-4 to 0-3
+            let correctIndex = parseInt(correctStr, 10) - 1; // 1-4 to 0-3
             if (isNaN(correctIndex) || correctIndex < 0 || correctIndex > 3) correctIndex = 0;
 
             addQuestion({
@@ -280,6 +297,9 @@ function parseCSVAndAddQuestions(csvText) {
     if (addedCount > 0) {
         Swal.fire('Success', `Successfully imported ${addedCount} questions!`, 'success');
     } else {
+        if (document.querySelectorAll('.question-card').length === 0) {
+            addQuestion();
+        }
         Swal.fire('Error', 'No valid questions found. Ensure format is: Question, Opt 1, Opt 2, Opt 3, Opt 4, CorrectIndex (1-4)', 'error');
     }
 }
