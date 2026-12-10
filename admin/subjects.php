@@ -221,7 +221,8 @@ function editSubject(s) {
     document.getElementById('subj_section').value = s.section_id || '';
     document.getElementById('subj_quiz_policy').value = s.quiz_score_policy || 'highest';
     document.getElementById('subj_grade_scale').value = s.grade_scale || 'percent';
-    document.getElementById('subj_quiz_weight').value = s.quiz_category_weight ?? 100;
+    const qw = parseFloat(s.quiz_category_weight);
+    document.getElementById('subj_quiz_weight').value = (!isNaN(qw) && Math.abs(qw - 100) < 0.01) ? qw : 100;
     document.getElementById('subj_assign_weight').value = 0;
     document.getElementById('subjectModalTitle').innerText = 'Edit Class Offering';
     subjectModal.show();
