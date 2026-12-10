@@ -142,11 +142,11 @@ include __DIR__ . '/../includes/header.php';
                                     </td>
                                     <td>
                                         <?php if ($u['role'] === 'admin'): ?>
-                                            <span class="badge-role badge-admin" style="background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.2); padding: 4px 8px; border-radius: 9999px; font-size: 0.7rem; font-weight: 700;">Admin</span>
+                                            <span class="badge-role badge-admin" style="background: rgba(239, 68, 68, 0.12); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.25); padding: 4px 8px; border-radius: 9999px; font-size: 0.7rem; font-weight: 700;">Admin</span>
                                         <?php elseif ($u['role'] === 'teacher'): ?>
                                             <span class="badge-cat" style="padding: 4px 8px; border-radius: 9999px; font-size: 0.7rem; font-weight: 700;">Teacher</span>
                                         <?php else: ?>
-                                            <span class="badge-assignment" style="padding: 4px 8px; border-radius: 9999px; font-size: 0.7rem; font-weight: 700; background:rgba(99,102,241,0.1); color:#a5b4fc; border:1px solid rgba(99,102,241,0.2);">Student</span>
+                                            <span class="badge-assignment" style="padding: 4px 8px; border-radius: 9999px; font-size: 0.7rem; font-weight: 700; background:rgba(99,102,241,0.12); color:#4f46e5; border:1px solid rgba(99,102,241,0.25);">Student</span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-muted-sm"><?= date('M j, g:i a', strtotime($u['created_at'])) ?></td>

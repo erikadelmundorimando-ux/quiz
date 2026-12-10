@@ -22,7 +22,7 @@ $course_avg = average_course_grades($course_list);
 $stats = [
     'available'   => mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(DISTINCT q.id) FROM quizzes q JOIN enrollments e ON e.subject_id = q.subject_id JOIN subjects s ON s.id = q.subject_id WHERE e.student_id = $uid AND q.is_active=1 $filter_sql"))[0] ?? 0,
     'taken'       => mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(DISTINCT r.quiz_id) FROM results r JOIN quizzes q ON q.id = r.quiz_id LEFT JOIN subjects s ON s.id = q.subject_id WHERE r.student_id=$uid $filter_sql"))[0] ?? 0,
-    'avg'         => $course_avg !== null ? $course_avg : 0,
+    'avg'         => $course_avg !== null ? $course_avg . '%' : '—',
     'subjects'    => count($course_list),
 ];
 
@@ -90,7 +90,7 @@ include __DIR__ . '/../includes/header.php';
             <div class="col-6 col-lg-3">
                 <div class="stat-card">
                     <div class="stat-icon orange"><i class="bi bi-graph-up"></i></div>
-                    <div><div class="stat-label">Avg Course Grade</div><div class="stat-value"><?= $stats['avg'] ?>%</div></div>
+                    <div><div class="stat-label">Avg Course Grade</div><div class="stat-value"><?= $stats['avg'] ?></div></div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">

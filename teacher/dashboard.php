@@ -9,9 +9,7 @@ $filter_sql = semester_filter_sql('s');
 // ── Stats ──
 $stats = [
     'quizzes'     => mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM quizzes q LEFT JOIN subjects s ON s.id = q.subject_id WHERE q.teacher_id=$uid $filter_sql"))[0],
-    'students'    => mysqli_fetch_row(mysqli_query($conn, $filter_sql !== ''
-        ? "SELECT COUNT(DISTINCT u.id) FROM users u JOIN enrollments e ON e.student_id = u.id JOIN subjects s ON s.id = e.subject_id WHERE u.role='student' AND s.teacher_id=$uid $filter_sql"
-        : "SELECT COUNT(DISTINCT u.id) FROM users u LEFT JOIN enrollments e ON e.student_id = u.id LEFT JOIN subjects s ON s.id = e.subject_id WHERE u.role='student' AND (u.teacher_id=$uid OR s.teacher_id=$uid)"))[0],
+    'students'    => mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(DISTINCT u.id) FROM users u JOIN enrollments e ON e.student_id = u.id JOIN subjects s ON s.id = e.subject_id WHERE u.role='student' AND s.teacher_id=$uid $filter_sql"))[0],
     'attempts'    => mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM results r JOIN quizzes q ON q.id=r.quiz_id LEFT JOIN subjects s ON s.id = q.subject_id WHERE q.teacher_id=$uid $filter_sql"))[0],
 ];
 
