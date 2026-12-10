@@ -326,6 +326,7 @@ function submitQuiz(timeUp = false) {
     };
 
     if (timeUp) {
+        if (typeof Swal !== 'undefined' && Swal.isVisible()) Swal.close();
         doSubmit();
     } else if (unanswered > 0) {
         Swal.fire({
