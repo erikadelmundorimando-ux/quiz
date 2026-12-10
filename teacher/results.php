@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../includes/config.php';
 require_teacher();
 
-$uid = $_SESSION['user_id'];
+$uid = (int) $_SESSION['user_id'];
 
 // ── Overall Stats ──
 $stats_res = mysqli_query($conn, "
@@ -90,7 +90,7 @@ include __DIR__ . '/../includes/header.php';
                     <div class="stat-icon green"><i class="bi bi-graph-up"></i></div>
                     <div>
                         <div class="stat-label">Average Quiz Score</div>
-                        <div class="stat-value"><?= number_format($stats['avg_score'] ?? 0, 1) ?>%</div>
+                        <div class="stat-value"><?= ((int) ($stats['total_attempts'] ?? 0)) > 0 ? number_format((float) ($stats['avg_score'] ?? 0), 1) . '%' : '—' ?></div>
                     </div>
                 </div>
             </div>
