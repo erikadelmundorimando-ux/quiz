@@ -288,8 +288,11 @@ function enroll_student_in_subject($student_id, $subject_id) {
     global $conn;
     $student_id = (int) $student_id;
     $subject_id = (int) $subject_id;
+    if ($student_id <= 0 || $subject_id <= 0) {
+        return false;
+    }
     if (!student_enrolled_in_subject($student_id, $subject_id)) {
-        return mysqli_query($conn, "INSERT INTO enrollments (student_id, subject_id) VALUES ($student_id, $subject_id)");
+        return mysqli_query($conn, "INSERT IGNORE INTO enrollments (student_id, subject_id) VALUES ($student_id, $subject_id)");
     }
     return true;
 }
