@@ -88,20 +88,13 @@
                     </div>
                     <?php endif; ?>
                     <div class="tab-pane fade" id="tabImportCsv">
-                        <div class="d-flex justify-content-between align-items-center gap-2 p-2 px-3 mb-3 rounded border bg-light">
-                            <div class="small">
-                                <?php if (is_admin()): ?>
-                                    <strong>Step 1:</strong> Download the sample CSV (adds new or existing students to this class).
-                                <?php else: ?>
-                                    <strong>Step 1:</strong> Download the sample CSV (matches existing student accounts by username or email).
-                                <?php endif; ?>
-                            </div>
-                            <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline-secondary btn-sm text-nowrap">
-                                <i class="bi bi-download"></i> Template
-                            </a>
-                        </div>
                         <div class="mb-3">
-                            <label class="form-label" for="enroll_csv_file"><strong>Step 2:</strong> Choose your CSV file *</label>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0" for="enroll_csv_file">CSV File *</label>
+                                <a href="<?= BASE_URL ?>/student_import_template.csv" download class="small text-decoration-none">
+                                    <i class="bi bi-download"></i> Sample CSV
+                                </a>
+                            </div>
                             <input type="file" class="form-control" id="enroll_csv_file" accept=".csv,text/csv">
                             <div class="form-text mt-1">
                                 <strong>Required:</strong> <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>username</code><br>

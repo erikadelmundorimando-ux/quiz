@@ -214,18 +214,14 @@ include __DIR__ . '/../includes/header.php';
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="d-flex justify-content-between align-items-center gap-2 p-2 px-3 mb-3 rounded border bg-light">
-                    <div class="small">
-                        <strong>Step 1:</strong> Download the sample CSV format.
-                    </div>
-                    <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline btn-sm text-nowrap">
-                        <i class="bi bi-download"></i> Template
-                    </a>
-                </div>
-
                 <form id="importStudentsForm" onsubmit="return false;">
                     <div class="mb-3">
-                        <label class="form-label" for="csv_student_file"><strong>Step 2:</strong> Choose your CSV file *</label>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label mb-0" for="csv_student_file">CSV File *</label>
+                            <a href="<?= BASE_URL ?>/student_import_template.csv" download class="small text-decoration-none">
+                                <i class="bi bi-download"></i> Sample CSV
+                            </a>
+                        </div>
                         <input type="file" class="form-control" id="csv_student_file" accept=".csv,text/csv" required onchange="previewStudentCsv(this)">
                         <div class="form-text mt-1">
                             <strong>Required:</strong> <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>username</code><br>
@@ -655,8 +651,8 @@ function previewStudentCsv(input) {
             if (iSec < 0 || blankSectionRows > 0) {
                 wrap.classList.remove('d-none');
                 if (label) label.textContent = iSec < 0
-                    ? 'Step 3: Assign all students to section *'
-                    : `Step 3: Fallback section for ${blankSectionRows} row(s) without a section *`;
+                    ? 'Assign all students to section *'
+                    : `Fallback section for ${blankSectionRows} row(s) without a section *`;
                 if (hint) hint.textContent = iSec < 0
                     ? 'Your CSV has no section column, so choose which section these students belong to.'
                     : 'Rows that already list a section in the CSV will keep their own section.';
