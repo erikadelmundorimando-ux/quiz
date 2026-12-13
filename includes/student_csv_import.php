@@ -350,6 +350,11 @@ function import_students_from_csv(array $file, array $options): array {
             }
             // mode === 'subject_class': enroll existing student idempotently
             $existingId = (int) $existing['id'];
+            $elig = student_eligible_for_subject($existingId, $subject_id);
+            if (!$elig['eligible']) {
+                $skippedAll[] = "Row {$ln}: {$elig['message']}";
+                continue;
+            }
             if (student_enrolled_in_subject($existingId, $subject_id)) {
                 $alreadyEnrolled++;
             } else {

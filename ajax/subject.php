@@ -48,15 +48,43 @@ if ($action === 'get_enrollments') {
     $subject_id = (int) ($_GET['subject_id'] ?? 0);
     require_subject_access($subject_id);
 
-    $all_students = is_admin()
-        ? db_fetch_all(
-            'SELECT id, full_name, username, email, student_number, section FROM users WHERE role = \'student\' ORDER BY full_name ASC'
-        )
-        : list_students_for_enrollment($uid);
-    foreach ($all_students as &$row) {
+    $clsRow = db_fetch_one(
+        'SELECT sec.year_level FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id WHERE s.id = ? LIMIT 1',
+        'i',
+        $subject_id
+    );
+    $classYearNum = parse_year_level_num($clsRow['year_level'] ?? '');
+
+    $enrolled_rows = db_fetch_all(
+        'SELECT student_id FROM enrollments WHERE subject_id = ?',
+        'i',
+        $subject_id
+    );
+    $enrolled_ids = array_map(static function ($r) {
+        return (int) $r['student_id'];
+    }, $enrolled_rows);
+    $enrolled_set = array_flip($enrolled_ids);
+
+    $raw_students = db_fetch_all(
+        'SELECT u.id, u.full_name, u.username, u.email, u.student_number,
+                COALESCE(sec.section_code, u.section) AS section,
+                sec.year_level
+         FROM users u
+         LEFT JOIN sections sec ON sec.id = u.section_id
+         WHERE u.role = \'student\'
+         ORDER BY u.full_name ASC'
+    );
+
+    // Only show students from the same year level or higher (plus anyone already enrolled)
+    $all_students = [];
+    foreach ($raw_students as $row) {
         $row['id'] = (int) $row['id'];
+        $stuYearNum = parse_year_level_num($row['year_level'] ?? '');
+        if ($classYearNum > 0 && $stuYearNum > 0 && $stuYearNum < $classYearNum && !isset($enrolled_set[$row['id']])) {
+            continue;
+        }
+        $all_students[] = $row;
     }
-    unset($row);
 
     $enrollment_map = student_enrollments_by_ids(array_column($all_students, 'id'));
     foreach ($all_students as &$row) {
@@ -69,16 +97,12 @@ if ($action === 'get_enrollments') {
     }
     unset($row);
 
-    $enrolled_rows = db_fetch_all(
-        'SELECT student_id FROM enrollments WHERE subject_id = ?',
-        'i',
-        $subject_id
-    );
-    $enrolled_ids = array_map(static function ($r) {
-        return (int) $r['student_id'];
-    }, $enrolled_rows);
-
-    jsonResponse(['success' => true, 'students' => $all_students, 'enrolled' => $enrolled_ids]);
+    jsonResponse([
+        'success' => true,
+        'students' => $all_students,
+        'enrolled' => $enrolled_ids,
+        'class_year_level' => (string) ($clsRow['year_level'] ?? ''),
+    ]);
 }
 
 if ($action === 'save_enrollments') {
@@ -86,6 +110,17 @@ if ($action === 'save_enrollments') {
     require_subject_access($subject_id);
 
     $student_ids = isset($_POST['student_ids']) && is_array($_POST['student_ids']) ? $_POST['student_ids'] : [];
+
+    // Validate year-level eligibility before mutating enrollments
+    foreach ($student_ids as $sid) {
+        $sid = (int) $sid;
+        if ($sid > 0) {
+            $check = student_eligible_for_subject($sid, $subject_id);
+            if (!$check['eligible']) {
+                jsonResponse(['success' => false, 'message' => $check['message']]);
+            }
+        }
+    }
 
     mysqli_begin_transaction($conn);
     try {
@@ -119,6 +154,10 @@ if ($action === 'enroll_student') {
     $stu = db_fetch_one('SELECT id, full_name FROM users WHERE id = ? AND role = \'student\' LIMIT 1', 'i', $student_id);
     if (!$stu) {
         jsonResponse(['success' => false, 'message' => 'Student not found.']);
+    }
+    $check = student_eligible_for_subject($student_id, $subject_id);
+    if (!$check['eligible']) {
+        jsonResponse(['success' => false, 'message' => $check['message']]);
     }
     if (student_enrolled_in_subject($student_id, $subject_id)) {
         jsonResponse(['success' => false, 'message' => $stu['full_name'] . ' is already in this class.']);

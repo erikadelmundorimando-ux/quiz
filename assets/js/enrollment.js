@@ -106,7 +106,8 @@ function renderStudentCheckboxes(students, enrolled) {
     sorted.forEach(s => {
         const isIn = isStudentEnrolled(s.id, enrolled);
         const checked = isIn ? 'checked' : '';
-        const secBadge = s.section ? `<span class="badge bg-light text-dark border fw-normal">${escapeHtml(s.section)}</span>` : '';
+        const secLabel = [s.section, s.year_level].filter(Boolean).join(' · ');
+        const secBadge = secLabel ? `<span class="badge bg-light text-dark border fw-normal">${escapeHtml(secLabel)}</span>` : '';
         const idText = s.student_number ? `<span class="text-muted small">${escapeHtml(s.student_number)}</span>` : '';
         const statusBadge = isIn
             ? '<span class="badge bg-success-subtle text-success enroll-status-pill">In Class</span>'

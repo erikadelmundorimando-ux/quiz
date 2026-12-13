@@ -538,4 +538,46 @@ function generate_student_number($section_id = null) {
         $seq++;
     }
 }
+
+/** Convert '1st Year'..'4th Year' to integer 1..4 (0 if unknown). */
+function parse_year_level_num($year_level) {
+    $yl = strtolower(trim((string) $year_level));
+    if (preg_match('/^([1-4])/', $yl, $m)) {
+        return (int) $m[1];
+    }
+    return 0;
+}
+
+/**
+ * Academic prerequisite rule: a student may enroll in a class of the same
+ * year level or lower (e.g. a 3rd/4th Year irregular retaking a 1st Year class),
+ * but a lower-year student cannot enroll in a higher-year class.
+ */
+function student_eligible_for_subject($student_id, $subject_id) {
+    $stu = db_fetch_one(
+        'SELECT u.full_name, sec.year_level FROM users u LEFT JOIN sections sec ON sec.id = u.section_id WHERE u.id = ? AND u.role = \'student\' LIMIT 1',
+        'i',
+        (int) $student_id
+    );
+    if (!$stu) {
+        return ['eligible' => false, 'message' => 'Student not found.'];
+    }
+    $cls = db_fetch_one(
+        'SELECT s.subject_code, sec.year_level FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id WHERE s.id = ? LIMIT 1',
+        'i',
+        (int) $subject_id
+    );
+    if (!$cls) {
+        return ['eligible' => false, 'message' => 'Class not found.'];
+    }
+    $stuYr = parse_year_level_num($stu['year_level'] ?? '');
+    $clsYr = parse_year_level_num($cls['year_level'] ?? '');
+    if ($stuYr > 0 && $clsYr > 0 && $stuYr < $clsYr) {
+        return [
+            'eligible' => false,
+            'message'  => "Cannot enroll {$stu['full_name']} ({$stu['year_level']}) into a {$cls['year_level']} class ({$cls['subject_code']}).",
+        ];
+    }
+    return ['eligible' => true, 'message' => ''];
+}
 ?>
