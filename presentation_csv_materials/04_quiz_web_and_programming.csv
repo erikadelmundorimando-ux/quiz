@@ -1,0 +1,9 @@
+Question,Option 1,Option 2,Option 3,Option 4,CorrectIndex
+"Which HTML tag defines the largest top-level heading?","<h1>","<head>","<title>","<p>",1
+"Which HTTP method is used to submit form data securely in the request body?","GET","POST","HEAD","OPTIONS",2
+"Why do we use prepared statements in PHP MySQLi?","To make CSS load faster","To prevent SQL injection attacks","To generate random avatars","To style HTML tables",2
+"What does AJAX stand for?","Asynchronous JavaScript and XML","Automated Java Application Extension","Active JSON API Exchange","Advanced JavaScript Access XML",1
+"Which PHP function safely hashes a user password before saving it to the database?","md5()","password_hash()","base64_encode()","htmlspecialchars()",2
+"Which HTTP status code indicates that a user is not authorized to access a resource?","200","302","401","404",3
+"What is the purpose of htmlspecialchars() when outputting user data in PHP?","To compress HTML files","To prevent Cross-Site Scripting (XSS) attacks","To connect to MySQL","To sort arrays",2
+"Which data format is commonly returned by AJAX endpoints for JavaScript to parse?","JSON","BMP","MP3","DOCX",1

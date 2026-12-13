@@ -1,0 +1,11 @@
+Question,Option 1,Option 2,Option 3,Option 4,CorrectIndex
+"What drives the execution flow in an event-driven program?","Fixed sequential loops only","Events such as user clicks timers or messages","Database schemas","Static HTML tables",2
+"Which JavaScript method attaches a callback function to a DOM event without overwriting existing listeners?","element.addEventListener()","element.setEvent()","element.bindLoop()","element.attachStatic()",1
+"In the Observer pattern what is the role of the Publisher (Subject)?","It renders CSS animations","It notifies all registered listeners when an event occurs","It deletes expired cookies","It compiles source code",2
+"What is an event handler (or callback function)?","A SQL query optimizer","A function executed automatically in response to a specific event","A hardware interrupt cable","A CSS media query",2
+"Which method stops an event from bubbling up to parent DOM elements?","event.stopPropagation()","event.haltAll()","event.cancelBubbleUp()","event.clearTarget()",1
+"What does event.preventDefault() do when handling a form submit event?","Closes the browser tab","Stops the browser's default page reload so AJAX can handle submission","Deletes all form inputs","Disables JavaScript execution",2
+"What is the purpose of the JavaScript Event Loop?","To encrypt passwords","To monitor the call stack and dispatch queued callbacks when the stack is empty","To compress images","To create MySQL tables",2
+"Why is event delegation useful for dynamic lists or tables?","It removes the need for CSS","One listener on a parent element handles events for current and future child elements","It disables keyboard navigation","It blocks network requests",2
+"Which event fires when a user changes the selected value of a dropdown menu?","change","hover","scroll","load",1
+"In our quiz system what happens when the quizSubmitted event fires?","Only the page reloads","Multiple registered handlers run to save the score update the UI and log the event","The database is dropped","The user is logged out",2
