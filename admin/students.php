@@ -156,8 +156,8 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                     <div class="row mb-3">
                         <div class="col-6">
-                            <label class="form-label">Student ID #</label>
-                            <input type="text" class="form-control" id="s_student_number" placeholder="e.g. 2025-001">
+                            <label class="form-label">Student ID # <span class="text-muted small">(auto if blank)</span></label>
+                            <input type="text" class="form-control" id="s_student_number" placeholder="Auto-assigned">
                         </div>
                         <div class="col-6">
                             <label class="form-label">Year Level *</label>
@@ -225,7 +225,7 @@ include __DIR__ . '/../includes/header.php';
                         <input type="file" class="form-control" id="csv_student_file" accept=".csv,text/csv" required onchange="previewStudentCsv(this)">
                         <div class="form-text mt-1">
                             <strong>Required:</strong> <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>username</code><br>
-                            <strong>Optional:</strong> <code>student_number</code>, <code>year_level</code>, <code>section</code>, <code>password</code> (default: <strong>123456</strong>)
+                            <strong>Optional:</strong> <code>student_number</code> (auto), <code>year_level</code>, <code>section</code>, <code>password</code> (default: <strong>123456</strong>)
                         </div>
                     </div>
 

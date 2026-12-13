@@ -138,6 +138,9 @@ if ($action === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         jsonResponse(['success' => false, 'message' => 'Selected section is inactive or does not exist.']);
     }
     $sec = $section_row['section_code'] ?? ($section !== '' ? $section : null);
+    if ($role === 'student' && $sn === null) {
+        $sn = generate_student_number($section_id > 0 ? $section_id : null);
+    }
 
     if ($teacher_id !== null) {
         $res = db_execute(

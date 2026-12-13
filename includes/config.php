@@ -486,4 +486,56 @@ function sync_class_section_enrollments($subject_id, $section_id, $prune_other_s
         (int) $section_id
     );
 }
+
+/** Generate a unique university-style student number (e.g. 2025-1003, 2023-3005). */
+function generate_student_number($section_id = null) {
+    $startYear = (int) date('Y');
+    $yearDigit = 0;
+    $yearOffset = 0;
+
+    if (!empty($section_id) && (int) $section_id > 0) {
+        $sec = db_fetch_one('SELECT year_level, school_year FROM sections WHERE id = ? LIMIT 1', 'i', (int) $section_id);
+        if ($sec) {
+            if (!empty($sec['school_year']) && preg_match('/\b(20\d{2})\b/', (string) $sec['school_year'], $m)) {
+                $startYear = (int) $m[1];
+            }
+            $yl = strtolower(trim((string) ($sec['year_level'] ?? '')));
+            if (preg_match('/^([1-4])/', $yl, $ym)) {
+                $yearDigit = (int) $ym[1];
+                $yearOffset = $yearDigit - 1;
+            }
+        }
+    }
+
+    $entryYear = $startYear - $yearOffset;
+    $prefix = $entryYear . '-' . $yearDigit;
+    $like = $prefix . '%';
+
+    $rows = db_fetch_all(
+        'SELECT student_number FROM users WHERE student_number LIKE ?',
+        's',
+        $like
+    );
+    $maxSeq = 0;
+    foreach ($rows as $r) {
+        $val = (string) ($r['student_number'] ?? '');
+        if (strpos($val, $prefix) === 0) {
+            $suffix = substr($val, strlen($prefix));
+            if (ctype_digit($suffix)) {
+                $n = (int) $suffix;
+                if ($n > $maxSeq) $maxSeq = $n;
+            }
+        }
+    }
+
+    $seq = $maxSeq + 1;
+    while (true) {
+        $candidate = $prefix . str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+        $exists = db_fetch_one('SELECT id FROM users WHERE LOWER(student_number) = LOWER(?) LIMIT 1', 's', $candidate);
+        if (!$exists) {
+            return $candidate;
+        }
+        $seq++;
+    }
+}
 ?>

@@ -398,6 +398,9 @@ function import_students_from_csv(array $file, array $options): array {
         }
         $secIdVal = $rowSectionId > 0 ? $rowSectionId : null;
         $secLabel = $rowSectionCode;
+        if ($snParam === null) {
+            $snParam = generate_student_number($secIdVal);
+        }
 
         if ($teacher_id !== null) {
             $ins = db_execute(

@@ -183,6 +183,9 @@ if ($action === 'register_and_enroll') {
     if ($sec === null && !empty($classSec['section_code'])) {
         $sec = $classSec['section_code'];
     }
+    if ($sn === null) {
+        $sn = generate_student_number($section_id);
+    }
     $hashed = password_hash($password, PASSWORD_DEFAULT);
     $teacher_id = null;
     if (is_teacher()) {

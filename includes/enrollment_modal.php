@@ -62,7 +62,7 @@
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label">Student ID #</label>
-                                    <input type="text" class="form-control" id="reg_student_number">
+                                    <input type="text" class="form-control" id="reg_student_number" placeholder="Auto-assigned if blank">
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label">Section</label>
@@ -98,7 +98,7 @@
                             <input type="file" class="form-control" id="enroll_csv_file" accept=".csv,text/csv">
                             <div class="form-text mt-1">
                                 <strong>Required:</strong> <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>username</code><br>
-                                <strong>Optional:</strong> <code>student_number</code>, <code>year_level</code>, <code>section</code>, <code>password</code> (default: <strong>123456</strong>)
+                                <strong>Optional:</strong> <code>student_number</code> (auto), <code>year_level</code>, <code>section</code>, <code>password</code> (default: <strong>123456</strong>)
                             </div>
                         </div>
                         <button type="button" class="btn btn-primary w-100" id="enrollCsvBtn" onclick="importClassCsv()">
