@@ -563,7 +563,7 @@ function student_eligible_for_subject($student_id, $subject_id) {
         return ['eligible' => false, 'message' => 'Student not found.'];
     }
     $cls = db_fetch_one(
-        'SELECT s.subject_code, sec.year_level FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id WHERE s.id = ? LIMIT 1',
+        'SELECT s.subject_code, s.semester, s.school_year, sec.year_level FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id WHERE s.id = ? LIMIT 1',
         'i',
         (int) $subject_id
     );
@@ -576,6 +576,32 @@ function student_eligible_for_subject($student_id, $subject_id) {
         return [
             'eligible' => false,
             'message'  => "Cannot enroll {$stu['full_name']} ({$stu['year_level']}) into a {$cls['year_level']} class ({$cls['subject_code']}).",
+        ];
+    }
+    // Block enrolling a student in the same subject across two different sections in the same term
+    $dup = db_fetch_one(
+        'SELECT sec.section_code
+         FROM enrollments e
+         JOIN subjects s ON s.id = e.subject_id
+         LEFT JOIN sections sec ON sec.id = s.section_id
+         WHERE e.student_id = ?
+           AND s.id <> ?
+           AND s.subject_code = ?
+           AND COALESCE(s.semester, \'\') = COALESCE(?, \'\')
+           AND COALESCE(s.school_year, \'\') = COALESCE(?, \'\')
+         LIMIT 1',
+        'iisss',
+        (int) $student_id,
+        (int) $subject_id,
+        (string) ($cls['subject_code'] ?? ''),
+        (string) ($cls['semester'] ?? ''),
+        (string) ($cls['school_year'] ?? '')
+    );
+    if ($dup) {
+        $otherSec = !empty($dup['section_code']) ? " ({$dup['section_code']})" : '';
+        return [
+            'eligible' => false,
+            'message'  => "{$stu['full_name']} is already enrolled in {$cls['subject_code']}{$otherSec} this term.",
         ];
     }
     return ['eligible' => true, 'message' => ''];

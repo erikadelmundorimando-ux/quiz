@@ -49,7 +49,7 @@ if ($action === 'get_enrollments') {
     require_subject_access($subject_id);
 
     $clsRow = db_fetch_one(
-        'SELECT sec.year_level FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id WHERE s.id = ? LIMIT 1',
+        'SELECT s.subject_code, s.semester, s.school_year, sec.year_level FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id WHERE s.id = ? LIMIT 1',
         'i',
         $subject_id
     );
@@ -65,6 +65,28 @@ if ($action === 'get_enrollments') {
     }, $enrolled_rows);
     $enrolled_set = array_flip($enrolled_ids);
 
+    // Students already enrolled in the SAME subject in a DIFFERENT section this term
+    $same_subj_other_sec = [];
+    if (!empty($clsRow['subject_code'])) {
+        $otherRows = db_fetch_all(
+            'SELECT DISTINCT e.student_id
+             FROM enrollments e
+             JOIN subjects s ON s.id = e.subject_id
+             WHERE s.id <> ?
+               AND s.subject_code = ?
+               AND COALESCE(s.semester, \'\') = COALESCE(?, \'\')
+               AND COALESCE(s.school_year, \'\') = COALESCE(?, \'\')',
+            'isss',
+            $subject_id,
+            (string) $clsRow['subject_code'],
+            (string) ($clsRow['semester'] ?? ''),
+            (string) ($clsRow['school_year'] ?? '')
+        );
+        foreach ($otherRows as $or) {
+            $same_subj_other_sec[(int) $or['student_id']] = true;
+        }
+    }
+
     $raw_students = db_fetch_all(
         'SELECT u.id, u.full_name, u.username, u.email, u.student_number,
                 COALESCE(sec.section_code, u.section) AS section,
@@ -75,13 +97,18 @@ if ($action === 'get_enrollments') {
          ORDER BY u.full_name ASC'
     );
 
-    // Only show students from the same year level or higher (plus anyone already enrolled)
+    // Only show students from the same year level or higher, and NOT already enrolled in this same subject in another section
     $all_students = [];
     foreach ($raw_students as $row) {
         $row['id'] = (int) $row['id'];
-        $stuYearNum = parse_year_level_num($row['year_level'] ?? '');
-        if ($classYearNum > 0 && $stuYearNum > 0 && $stuYearNum < $classYearNum && !isset($enrolled_set[$row['id']])) {
-            continue;
+        if (!isset($enrolled_set[$row['id']])) {
+            $stuYearNum = parse_year_level_num($row['year_level'] ?? '');
+            if ($classYearNum > 0 && $stuYearNum > 0 && $stuYearNum < $classYearNum) {
+                continue;
+            }
+            if (isset($same_subj_other_sec[$row['id']])) {
+                continue;
+            }
         }
         $all_students[] = $row;
     }

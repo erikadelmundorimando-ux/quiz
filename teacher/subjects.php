@@ -48,11 +48,32 @@ include __DIR__ . '/../includes/header.php';
             $classSections = array_values(array_unique(array_filter(array_column($subjects, 'section_code'))));
             sort($classSections);
             $scaleLabels = ['percent' => 'Percentage', 'gpa' => 'GPA', 'letter' => 'Letter'];
+
+            // Group offerings by subject + term so multiple sections of the same subject appear in one clean card
+            $groupedSubjects = [];
+            foreach ($subjects as $s) {
+                $gKey = implode('|', [
+                    (string) ($s['school_year'] ?? ''),
+                    (string) ($s['semester'] ?? ''),
+                    strtoupper(trim((string) ($s['subject_code'] ?? ''))),
+                    trim((string) ($s['subject_name'] ?? '')),
+                ]);
+                if (!isset($groupedSubjects[$gKey])) {
+                    $groupedSubjects[$gKey] = [
+                        'subject_code' => $s['subject_code'],
+                        'subject_name' => $s['subject_name'],
+                        'semester'     => $s['semester'],
+                        'school_year'  => $s['school_year'],
+                        'sections'     => [],
+                    ];
+                }
+                $groupedSubjects[$gKey]['sections'][] = $s;
+            }
         ?>
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
             <div>
-                <h2 class="mb-1">My Classes (<?= count($subjects) ?>)</h2>
-                <p class="text-muted small mb-0">Classes assigned to you by the Admin. Manage your class list, view the gradebook, or adjust quiz scoring.</p>
+                <h2 class="mb-1">My Classes (<?= count($groupedSubjects) ?> <?= count($groupedSubjects) === 1 ? 'Subject' : 'Subjects' ?> · <?= count($subjects) ?> <?= count($subjects) === 1 ? 'Section' : 'Sections' ?>)</h2>
+                <p class="text-muted small mb-0">Grouped by subject. Manage each section's class list, gradebook, or quiz scoring.</p>
             </div>
             <?php if (count($classSections) > 1): ?>
             <select id="myClassSectionFilter" class="form-select form-select-sm" style="width:auto;" onchange="filterMyClassCards()">
@@ -64,68 +85,65 @@ include __DIR__ . '/../includes/header.php';
             <?php endif; ?>
         </div>
 
-        <div class="row g-4" id="myClassGrid">
-            <?php if (empty($subjects)): ?>
-                <div class="col-12 text-center text-muted p-5">
+        <div class="d-flex flex-column gap-3" id="myClassGrid">
+            <?php if (empty($groupedSubjects)): ?>
+                <div class="card-box text-center text-muted p-5">
                     <i class="bi bi-journal-x fs-1"></i>
-                    <p class="mt-2">No classes assigned to you yet.<br>Ask the administrator to assign a class to you.</p>
+                    <p class="mt-2 mb-0">No classes assigned to you yet.<br>Ask the administrator to assign a class to you.</p>
                 </div>
             <?php else: ?>
-                <?php foreach ($subjects as $s):
-                    $stuCount = (int) ($s['student_count'] ?? 0);
-                    $qCount   = (int) ($s['quiz_count'] ?? 0);
-                    $secCode  = (string) ($s['section_code'] ?? '');
-                    $secLabel = trim(implode(' · ', array_filter([$secCode, $s['year_level'] ?? ''])));
-                    $scaleLbl = $scaleLabels[$s['grade_scale'] ?? 'percent'] ?? 'Percentage';
+                <?php foreach ($groupedSubjects as $grp):
+                    $secCount = count($grp['sections']);
                 ?>
-                <div class="col-md-6 col-lg-4 my-class-card" data-section="<?= htmlspecialchars(strtolower($secCode), ENT_QUOTES, 'UTF-8') ?>">
-                    <div class="card-box h-100 d-flex flex-column">
-                        <div class="card-box-header border-bottom-0 pb-0 flex-wrap gap-2">
-                            <span class="badge-cat"><?= htmlspecialchars($s['subject_code']) ?></span>
-                            <?php if ($secLabel !== ''): ?>
-                            <span class="badge bg-primary-subtle text-primary fw-600">
-                                <i class="bi bi-diagram-3 me-1"></i><?= htmlspecialchars($secLabel) ?>
-                            </span>
-                            <?php endif; ?>
+                <div class="card-box my-subject-group">
+                    <div class="card-box-header flex-wrap gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge-cat"><?= htmlspecialchars($grp['subject_code']) ?></span>
+                            <span class="card-box-title"><?= htmlspecialchars($grp['subject_name']) ?></span>
                         </div>
-                        <div class="p-3 flex-grow-1 d-flex flex-column">
-                            <h5 class="fw-bold mb-1" style="min-height:2.5em; line-height:1.25;"><?= htmlspecialchars($s['subject_name']) ?></h5>
-                            <p class="text-muted small mb-3"><?= htmlspecialchars($s['semester']) ?> · <?= htmlspecialchars($s['school_year']) ?></p>
-
-                            <div class="row g-2 text-center mb-3">
-                                <div class="col-6">
-                                    <div class="p-2 rounded border bg-light">
-                                        <div class="fw-bold fs-5 text-dark"><?= $stuCount ?></div>
-                                        <div class="text-muted" style="font-size:12px"><?= $stuCount === 1 ? 'Student' : 'Students' ?></div>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-2 rounded border bg-light">
-                                        <div class="fw-bold fs-5 text-primary"><?= $qCount ?></div>
-                                        <div class="text-muted" style="font-size:12px"><?= $qCount === 1 ? 'Quiz' : 'Quizzes' ?></div>
-                                    </div>
+                        <span class="text-muted small">
+                            <?= htmlspecialchars($grp['semester']) ?> · <?= htmlspecialchars($grp['school_year']) ?>
+                            · <strong><?= $secCount ?> <?= $secCount === 1 ? 'Section' : 'Sections' ?></strong>
+                        </span>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($grp['sections'] as $s):
+                            $stuCount = (int) ($s['student_count'] ?? 0);
+                            $qCount   = (int) ($s['quiz_count'] ?? 0);
+                            $secCode  = (string) ($s['section_code'] ?? '');
+                            $secLabel = trim(implode(' · ', array_filter([$secCode, $s['year_level'] ?? ''])));
+                            $scaleLbl = $scaleLabels[$s['grade_scale'] ?? 'percent'] ?? 'Percentage';
+                        ?>
+                        <div class="list-group-item px-3 py-3 d-flex flex-wrap align-items-center justify-content-between gap-3 my-section-row"
+                             data-section="<?= htmlspecialchars(strtolower($secCode), ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <span class="badge bg-primary-subtle text-primary fw-600 px-2 py-2" style="min-width:135px;">
+                                    <i class="bi bi-diagram-3 me-1"></i><?= htmlspecialchars($secLabel ?: 'Unassigned') ?>
+                                </span>
+                                <div class="d-flex align-items-center gap-3 flex-wrap small text-muted">
+                                    <span><strong class="text-dark"><?= $stuCount ?></strong> <?= $stuCount === 1 ? 'Student' : 'Students' ?></span>
+                                    <span>·</span>
+                                    <span><strong class="text-primary"><?= $qCount ?></strong> <?= $qCount === 1 ? 'Quiz' : 'Quizzes' ?></span>
+                                    <span>·</span>
+                                    <span>Scoring: <strong class="text-dark"><?= ucfirst($s['quiz_score_policy'] ?? 'highest') ?></strong> · <?= htmlspecialchars($scaleLbl) ?></span>
                                 </div>
                             </div>
-
-                            <div class="text-muted small mt-auto">
-                                <i class="bi bi-sliders me-1"></i>
-                                Scoring: <strong><?= ucfirst($s['quiz_score_policy'] ?? 'highest') ?></strong> attempt · <?= htmlspecialchars($scaleLbl) ?>
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <button type="button" class="btn btn-primary btn-sm px-3 btn-manage-class text-nowrap"
+                                    data-subject-id="<?= (int) $s['id'] ?>"
+                                    data-subject-name="<?= htmlspecialchars($s['subject_name'] . ($secCode ? ' (' . $secCode . ')' : ''), ENT_QUOTES, 'UTF-8') ?>">
+                                    <i class="bi bi-people"></i> Class List
+                                </button>
+                                <a href="<?= BASE_URL ?>/teacher/gradebook.php?subject_id=<?= (int) $s['id'] ?>" class="btn btn-outline btn-sm px-3 text-nowrap">
+                                    <i class="bi bi-calculator"></i> Gradebook
+                                </a>
+                                <button type="button" class="btn btn-outline btn-sm px-2 btn-class-settings" title="Quiz grading settings"
+                                    data-subject="<?= htmlspecialchars(json_encode($s, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
+                                    <i class="bi bi-gear"></i>
+                                </button>
                             </div>
                         </div>
-                        <div class="p-2 px-3 border-top bg-light d-flex gap-2 align-items-center rounded-bottom">
-                            <button type="button" class="btn btn-primary btn-sm flex-grow-1 justify-content-center px-2 btn-manage-class text-nowrap"
-                                data-subject-id="<?= (int) $s['id'] ?>"
-                                data-subject-name="<?= htmlspecialchars($s['subject_name'] . ($secCode ? ' (' . $secCode . ')' : ''), ENT_QUOTES, 'UTF-8') ?>">
-                                <i class="bi bi-people"></i> Class List
-                            </button>
-                            <a href="<?= BASE_URL ?>/teacher/gradebook.php?subject_id=<?= (int) $s['id'] ?>" class="btn btn-outline btn-sm justify-content-center px-2 text-nowrap">
-                                <i class="bi bi-calculator"></i> Gradebook
-                            </a>
-                            <button type="button" class="btn btn-outline btn-sm px-2 flex-shrink-0 btn-class-settings" title="Quiz grading settings"
-                                data-subject="<?= htmlspecialchars(json_encode($s, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
-                                <i class="bi bi-gear"></i>
-                            </button>
-                        </div>
+                        <?php endforeach; ?>
                     </div>
                 </div>
                 <?php endforeach; ?>
@@ -187,6 +205,6 @@ include __DIR__ . '/../includes/header.php';
 $extraJs = 'enrollment';
 $tsVer = @filemtime(__DIR__ . '/../assets/js/teacher_subjects.js') ?: 1;
 $pageScripts = '<script src="' . BASE_URL . '/assets/js/teacher_subjects.js?v=' . $tsVer . '"></script>'
-    . '<script>function filterMyClassCards(){const v=(document.getElementById("myClassSectionFilter")?.value||"").toLowerCase();document.querySelectorAll("#myClassGrid .my-class-card").forEach(c=>{c.style.display=(!v||c.dataset.section===v)?"":"none";});}</script>';
+    . '<script>function filterMyClassCards(){const v=(document.getElementById("myClassSectionFilter")?.value||"").toLowerCase();document.querySelectorAll("#myClassGrid .my-subject-group").forEach(g=>{let visible=0;g.querySelectorAll(".my-section-row").forEach(r=>{const show=!v||r.dataset.section===v;r.classList.toggle("d-none",!show);r.classList.toggle("d-flex",show);if(show)visible++;});g.style.display=visible>0?"":"none";});}</script>';
 include __DIR__ . '/../includes/footer.php';
 ?>
