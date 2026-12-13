@@ -36,8 +36,28 @@ function openEnrollmentModal(subjectId, subjectName) {
     nameEl.textContent = subjectName;
     const searchEl = document.getElementById('enrollStudentSearch');
     if (searchEl) searchEl.value = '';
+    const regForm = document.getElementById('registerEnrollForm');
+    if (regForm) regForm.reset();
+    const csvFile = document.getElementById('enroll_csv_file');
+    if (csvFile) csvFile.value = '';
+    const existingTabBtn = document.querySelector('#enrollmentModal [data-bs-target="#tabExisting"]');
+    if (existingTabBtn && typeof bootstrap !== 'undefined') {
+        bootstrap.Tab.getOrCreateInstance(existingTabBtn).show();
+    }
     const saveBtn = document.getElementById('saveEnrollmentsBtn');
-    if (saveBtn) saveBtn.disabled = true;
+    if (saveBtn) {
+        saveBtn.style.display = '';
+        saveBtn.disabled = true;
+    }
+    const modalEl = document.getElementById('enrollmentModal');
+    if (modalEl && !modalEl.dataset.tabListenerBound) {
+        modalEl.dataset.tabListenerBound = '1';
+        modalEl.addEventListener('shown.bs.tab', (ev) => {
+            const target = ev.target?.getAttribute('data-bs-target');
+            const sb = document.getElementById('saveEnrollmentsBtn');
+            if (sb) sb.style.display = (target === '#tabExisting') ? '' : 'none';
+        });
+    }
     listEl.innerHTML = '<div class="text-center p-3 text-muted">Loading students...</div>';
     if (quickEl) {
         quickEl.innerHTML = '<option value="">Quick add one student...</option>';

@@ -123,10 +123,15 @@ if ($action === 'update_teacher') {
 }
 
 if ($action === 'update_student') {
+    if (!is_admin()) {
+        jsonResponse(['success' => false, 'message' => 'Unauthorized! Only admins can edit student accounts.']);
+    }
     $id = (int) ($_POST['id'] ?? 0);
-    if ($id <= 0 || !db_fetch_one('SELECT id FROM users WHERE id = ? AND role = \'student\' LIMIT 1', 'i', $id)) {
+    $existing_student = $id > 0 ? db_fetch_one('SELECT id, section_id FROM users WHERE id = ? AND role = \'student\' LIMIT 1', 'i', $id) : null;
+    if (!$existing_student) {
         jsonResponse(['success' => false, 'message' => 'Student not found.']);
     }
+    $old_section_id = (int) ($existing_student['section_id'] ?? 0);
     $first_name = clean($_POST['first_name'] ?? '');
     $last_name  = clean($_POST['last_name'] ?? '');
     $full_name  = trim($first_name . ' ' . $last_name);
@@ -249,7 +254,7 @@ if ($action === 'update_student') {
         }
     }
 
-    if (is_admin() && $section_id > 0) {
+    if (is_admin() && $section_id > 0 && $section_id !== $old_section_id) {
         assign_student_section($id, $section_id);
         jsonResponse(['success' => true, 'message' => 'Student updated successfully. Section classes were synchronized.']);
     }

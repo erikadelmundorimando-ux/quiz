@@ -22,14 +22,18 @@ $qr_res = mysqli_query($conn, "
         q.id,
         q.title,
         q.category,
+        s.subject_code,
+        sec.section_code,
         COUNT(r.id)                                                 AS total_takers,
         ROUND(AVG((r.score / NULLIF(r.total_questions, 0)) * 100))  AS avg_pct,
         SUM(CASE WHEN (r.score / NULLIF(r.total_questions, 0)) * 100 >= " . PASS_MIN . " THEN 1 ELSE 0 END) AS passed_count,
         SUM(CASE WHEN (r.score / NULLIF(r.total_questions, 0)) * 100 <  " . PASS_MIN . " THEN 1 ELSE 0 END) AS failed_count
     FROM quizzes q
+    LEFT JOIN subjects s ON s.id = q.subject_id
+    LEFT JOIN sections sec ON sec.id = s.section_id
     LEFT JOIN results r ON r.quiz_id = q.id
     WHERE q.teacher_id = $uid
-    GROUP BY q.id, q.title, q.category
+    GROUP BY q.id, q.title, q.category, s.subject_code, sec.section_code
     ORDER BY q.created_at ASC
 ");
 $quiz_report = [];
@@ -129,18 +133,26 @@ include __DIR__ . '/../includes/header.php';
                             $pass_rate = $qr['total_takers'] > 0 ? round(($qr['passed_count'] / $qr['total_takers']) * 100) : 0;
                         ?>
                         <tr>
-                            <td class="fw-700"><?= htmlspecialchars($qr['title']) ?></td>
+                            <td class="fw-700">
+                                <?= htmlspecialchars($qr['title']) ?>
+                                <?php if (!empty($qr['subject_code'])): ?>
+                                <div class="text-muted-sm" style="font-size:11px;"><?= htmlspecialchars($qr['subject_code'] . (!empty($qr['section_code']) ? ' · ' . $qr['section_code'] : '')) ?></div>
+                                <?php endif; ?>
+                            </td>
                             <td><span class="badge-cat"><?= htmlspecialchars($qr['category']) ?></span></td>
                             <td><?= $qr['total_takers'] ?></td>
                             <td>
-                                <!-- Progress bar showing average score -->
-                                <?php $avg_pct = (int) ($qr['avg_pct'] ?? 0); ?>
-                                <div style="display:flex;align-items:center;gap:8px">
-                                    <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;min-width:60px">
-                                        <div style="width:<?= $avg_pct ?>%;height:100%;background:<?= $avg_pct >= PASS_MIN ? 'var(--success)' : 'var(--danger)' ?>;border-radius:3px"></div>
+                                <?php if ((int) $qr['total_takers'] === 0): ?>
+                                    <span class="text-muted-sm">—</span>
+                                <?php else: ?>
+                                    <?php $avg_pct = (int) ($qr['avg_pct'] ?? 0); ?>
+                                    <div style="display:flex;align-items:center;gap:8px">
+                                        <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;min-width:60px">
+                                            <div style="width:<?= $avg_pct ?>%;height:100%;background:<?= $avg_pct >= PASS_MIN ? 'var(--success)' : 'var(--danger)' ?>;border-radius:3px"></div>
+                                        </div>
+                                        <span style="font-size:13px;font-weight:600"><?= $avg_pct ?>%</span>
                                     </div>
-                                    <span style="font-size:13px;font-weight:600"><?= $avg_pct ?>%</span>
-                                </div>
+                                <?php endif; ?>
                             </td>
                             <td><span style="color:var(--success);font-weight:700"><?= $qr['passed_count'] ?></span></td>
                             <td><span style="color:var(--danger);font-weight:700"><?= $qr['failed_count'] ?></span></td>

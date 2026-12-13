@@ -67,11 +67,11 @@ include __DIR__ . '/../includes/header.php';
             </div>
             <div class="text-end">
                 <?php if ($overall_avg !== null): ?>
-                <div class="badge bg-white text-primary p-2 px-3 rounded-pill fw-800">
+                <div class="badge-cat p-2 px-3 rounded-pill fw-800">
                     COURSE AVG: <?= $overall_avg ?>%
                 </div>
                 <?php else: ?>
-                <div class="badge bg-white text-secondary p-2 px-3 rounded-pill">Set category weights in My Classes</div>
+                <div class="badge bg-secondary-subtle text-secondary p-2 px-3 rounded-pill">No graded quizzes yet</div>
                 <?php endif; ?>
             </div>
         </div>

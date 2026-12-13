@@ -442,7 +442,9 @@ function compute_subject_grades($subject_id) {
             && abs((float) $calc['weight_total'] - 100.0) < 0.01;
         $students[$sid] = array_merge($students[$sid], $calc);
 
-        $display_pct = $calc['is_complete'] ? $calc['total_grade'] : ($calc['provisional_grade'] ?? $calc['total_grade']);
+        $display_pct = (!empty($calc['has_pending']) && $calc['provisional_grade'] !== null)
+            ? $calc['provisional_grade']
+            : $calc['total_grade'];
         $students[$sid]['grade_display'] = format_grade_display($display_pct, $scale);
         $students[$sid]['display_grade'] = $display_pct;
         $students[$sid]['passing'] = $display_pct >= PASS_MIN;

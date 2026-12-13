@@ -403,8 +403,10 @@ function reviewAnswers(resultId) {
         });
 }
 
-function escHtml(str) {
-    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+if (typeof window.escHtml !== 'function') {
+    window.escHtml = function (str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    };
 }
 
 document.addEventListener('DOMContentLoaded', () => {

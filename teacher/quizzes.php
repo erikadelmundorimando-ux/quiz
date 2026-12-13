@@ -5,9 +5,15 @@ require_teacher();
 $uid = (int) $_SESSION['user_id'];
 
 $res = mysqli_query($conn, "
-    SELECT q.*, COUNT(qs.id) as question_count
-    FROM quizzes q LEFT JOIN questions qs ON qs.quiz_id=q.id
-    WHERE q.teacher_id=$uid GROUP BY q.id ORDER BY q.created_at DESC
+    SELECT q.*, COUNT(qs.id) AS question_count,
+           s.subject_code, sec.section_code
+    FROM quizzes q
+    LEFT JOIN questions qs ON qs.quiz_id = q.id
+    LEFT JOIN subjects s ON s.id = q.subject_id
+    LEFT JOIN sections sec ON sec.id = s.section_id
+    WHERE q.teacher_id = $uid
+    GROUP BY q.id
+    ORDER BY q.created_at DESC
 ");
 
 $quizzes = [];
@@ -80,7 +86,12 @@ include __DIR__ . '/../includes/header.php';
                     <?php else: ?>
                         <?php foreach ($quizzes as $q): ?>
                         <tr id="quiz-row-<?= $q['id'] ?>">
-                            <td class="fw-700"><?= htmlspecialchars($q['title']) ?></td>
+                            <td class="fw-700">
+                                <?= htmlspecialchars($q['title']) ?>
+                                <?php if (!empty($q['subject_code'])): ?>
+                                <div class="text-muted-sm" style="font-size:11px;"><?= htmlspecialchars($q['subject_code'] . (!empty($q['section_code']) ? ' · ' . $q['section_code'] : '')) ?></div>
+                                <?php endif; ?>
+                            </td>
                             <td><span class="badge-cat"><?= htmlspecialchars($q['category']) ?></span></td>
                             <td><?= $q['question_count'] ?></td>
                             <td><?= $q['time_limit'] ?> min</td>

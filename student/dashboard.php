@@ -73,13 +73,13 @@ include __DIR__ . '/../includes/header.php';
                 <p>See your classes, available quizzes, and quiz results.</p>
                 <?php if ($student_section_label !== ''): ?>
                 <div class="mt-2">
-                    <span class="badge bg-white text-primary px-3 py-2 rounded-pill fw-600">
+                    <span class="badge-cat px-3 py-1">
                         <i class="bi bi-diagram-3 me-1"></i> Section: <?= htmlspecialchars($student_section_label) ?>
                     </span>
                 </div>
                 <?php endif; ?>
             </div>
-                <a href="<?= BASE_URL ?>/student/quizzes.php" class="btn-primary" style="background:#fff;color:var(--primary)">
+                <a href="<?= BASE_URL ?>/student/quizzes.php" class="btn-primary">
                 <i class="bi bi-play-fill"></i> Take a Quiz
             </a>
         </div>

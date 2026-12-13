@@ -229,8 +229,10 @@ function deleteQuiz(id, name) {
     });
 }
 
-function escHtml(str) {
-    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+if (typeof window.escHtml !== 'function') {
+    window.escHtml = function (str) {
+        return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    };
 }
 
 // File Upload Logic for Quizzes
@@ -460,8 +462,23 @@ function generateQuestionsWithAI() {
     });
 }
 
-// Init search if on quizzes page
+// Init combined search + category filter on teacher/quizzes.php
 document.addEventListener('DOMContentLoaded', () => {
-    initSearch('quizSearch', 'quizTableBody');
-    initCategoryFilter('categoryFilter', 'quizTableBody', 1);
+    const searchEl = document.getElementById('quizSearch');
+    const catEl = document.getElementById('categoryFilter');
+    const tbody = document.getElementById('quizTableBody');
+    if (!tbody) return;
+    const applyTeacherQuizFilters = () => {
+        const q = (searchEl?.value || '').trim().toLowerCase();
+        const cat = (catEl?.value || '').trim().toLowerCase();
+        tbody.querySelectorAll('tr').forEach(row => {
+            if (!row.id || !row.id.startsWith('quiz-row-')) return;
+            const matchText = !q || row.textContent.toLowerCase().includes(q);
+            const cell = row.cells[1];
+            const matchCat = !cat || (cell && cell.textContent.toLowerCase().includes(cat));
+            row.style.display = (matchText && matchCat) ? '' : 'none';
+        });
+    };
+    searchEl?.addEventListener('input', applyTeacherQuizFilters);
+    catEl?.addEventListener('change', applyTeacherQuizFilters);
 });

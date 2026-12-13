@@ -75,10 +75,13 @@ if ($action === 'save_subject') {
         $catalog_id = (int) ($catalog_insert['insert_id'] ?? 0);
     }
 
+    $old_section_id = 0;
     if ($id > 0) {
-        if (!db_fetch_one('SELECT id FROM subjects WHERE id = ? LIMIT 1', 'i', $id)) {
+        $existing_class = db_fetch_one('SELECT id, section_id FROM subjects WHERE id = ? LIMIT 1', 'i', $id);
+        if (!$existing_class) {
             jsonResponse(['success' => false, 'message' => 'Class offering not found.']);
         }
+        $old_section_id = (int) ($existing_class['section_id'] ?? 0);
         db_execute(
             'UPDATE subjects SET catalog_subject_id=?, subject_code=?, subject_name=?, semester=?, school_year=?, teacher_id=?, section_id=?, quiz_score_policy=?, grade_scale=?, quiz_category_weight=?, assignment_category_weight=? WHERE id=?',
             'issssiissddi',
@@ -119,7 +122,8 @@ if ($action === 'save_subject') {
 
     if ($saved_id > 0) {
         mark_quiz_weight_explicit($saved_id);
-        sync_class_section_enrollments($saved_id, $section_id);
+        $prune_old_section = ($old_section_id > 0 && $old_section_id !== $section_id);
+        sync_class_section_enrollments($saved_id, $section_id, $prune_old_section);
         jsonResponse(['success' => true, 'message' => 'Class offering saved. Section students were enrolled automatically.', 'subject_id' => $saved_id]);
     }
     jsonResponse(['success' => false, 'message' => 'Could not save subject.']);

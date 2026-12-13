@@ -1,7 +1,13 @@
 <?php // includes/quiz_modal.php 
 // Fetch subjects for dropdown
-$uid = $_SESSION['user_id'];
-$subj_res = mysqli_query($conn, "SELECT id, subject_code, subject_name FROM subjects WHERE teacher_id=$uid ORDER BY subject_name ASC");
+$uid = (int) $_SESSION['user_id'];
+$subj_res = mysqli_query($conn, "
+    SELECT s.id, s.subject_code, s.subject_name, sec.section_code, s.semester, s.school_year
+    FROM subjects s
+    LEFT JOIN sections sec ON sec.id = s.section_id
+    WHERE s.teacher_id = $uid
+    ORDER BY s.subject_code ASC, sec.section_code ASC, s.subject_name ASC
+");
 $teacher_subjects = [];
 while($s_row = mysqli_fetch_assoc($subj_res)){
     $teacher_subjects[] = $s_row;
@@ -29,7 +35,7 @@ while($s_row = mysqli_fetch_assoc($subj_res)){
               <select class="form-select" id="quizSubject" name="subject_id" required>
                 <option value="">Select Subject...</option>
                 <?php foreach($teacher_subjects as $s): ?>
-                <option value="<?= $s['id'] ?>"><?= htmlspecialchars($s['subject_code'] . ' - ' . $s['subject_name']) ?></option>
+                <option value="<?= $s['id'] ?>"><?= htmlspecialchars($s['subject_code'] . ' - ' . $s['subject_name'] . (!empty($s['section_code']) ? ' (' . $s['section_code'] . ')' : '')) ?></option>
                 <?php endforeach; ?>
               </select>
             </div>
