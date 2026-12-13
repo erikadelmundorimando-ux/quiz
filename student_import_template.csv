@@ -1,4 +1,4 @@
-first_name,last_name,student_number,section,email,username,password
-Juan,Dela Cruz,2026-0001,BSIT 1A,juan.delacruz@example.com,jdelacruz,123456
-Maria,Santos,2026-0002,BSIT 2A,maria.santos@example.com,msantos,
-Jose,Reyes,2026-0003,BSIT 3D,jose.reyes@example.com,jreyes,MyPass123
+first_name,last_name,student_number,year_level,section,email,username,password
+Juan,Dela Cruz,2026-0001,1st Year,BSIT 1A,juan.delacruz@example.com,jdelacruz,123456
+Maria,Santos,2026-0002,2nd Year,BSIT 2A,maria.santos@example.com,msantos,
+Jose,Reyes,2026-0003,3rd Year,BSIT 3D,jose.reyes@example.com,jreyes,MyPass123

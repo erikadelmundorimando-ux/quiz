@@ -146,9 +146,19 @@ include __DIR__ . '/../includes/header.php';
                             <input type="text" class="form-control" id="s_student_number" placeholder="e.g. 2025-001">
                         </div>
                         <div class="col-6">
-                            <label class="form-label">College section *</label>
-                            <select class="form-select" id="s_section_id" required><option value="">Choose program, year, and section...</option><?php foreach($sections_list as $sec): ?><option value="<?= $sec['id'] ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option><?php endforeach; ?></select>
+                            <label class="form-label">Year Level *</label>
+                            <select class="form-select" id="s_year_level" onchange="filterSectionsByYear('s_year_level','s_section_id')">
+                                <option value="">All Year Levels</option>
+                                <option value="1st Year">1st Year</option>
+                                <option value="2nd Year">2nd Year</option>
+                                <option value="3rd Year">3rd Year</option>
+                                <option value="4th Year">4th Year</option>
+                            </select>
                         </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">College section *</label>
+                        <select class="form-select" id="s_section_id" required onchange="syncYearFromSection('s_section_id','s_year_level')"><option value="">Choose program, year, and section...</option><?php foreach($sections_list as $sec): ?><option value="<?= $sec['id'] ?>" data-year="<?= htmlspecialchars((string) ($sec['year_level'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option><?php endforeach; ?></select>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Email Address</label>
@@ -213,7 +223,7 @@ include __DIR__ . '/../includes/header.php';
                     <div class="mb-2">
                         <label class="form-label">CSV File *</label>
                         <input type="file" class="form-control" id="csv_student_file" accept=".csv,text/csv" required>
-                        <div class="form-text">Columns: <code>first_name, last_name, student_number, section, email, username, password</code> (max 300 rows, 2 MB).</div>
+                        <div class="form-text">Columns: <code>first_name, last_name, student_number, year_level, section, email, username, password</code> (max 300 rows, 2 MB).</div>
                     </div>
                 </form>
             </div>
@@ -260,9 +270,19 @@ include __DIR__ . '/../includes/header.php';
                             <input type="text" class="form-control" id="edit_s_student_number">
                         </div>
                         <div class="col-6">
-                            <label class="form-label">Section</label>
-                            <select class="form-select" id="edit_s_section_id" required><option value="">Choose program, year, and section...</option><?php foreach($sections_list as $sec): ?><option value="<?= $sec['id'] ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option><?php endforeach; ?></select>
+                            <label class="form-label">Year Level</label>
+                            <select class="form-select" id="edit_s_year_level" onchange="filterSectionsByYear('edit_s_year_level','edit_s_section_id')">
+                                <option value="">All Year Levels</option>
+                                <option value="1st Year">1st Year</option>
+                                <option value="2nd Year">2nd Year</option>
+                                <option value="3rd Year">3rd Year</option>
+                                <option value="4th Year">4th Year</option>
+                            </select>
                         </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">College Section *</label>
+                        <select class="form-select" id="edit_s_section_id" required onchange="syncYearFromSection('edit_s_section_id','edit_s_year_level')"><option value="">Choose program, year, and section...</option><?php foreach($sections_list as $sec): ?><option value="<?= $sec['id'] ?>" data-year="<?= htmlspecialchars((string) ($sec['year_level'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option><?php endforeach; ?></select>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Email Address</label>
@@ -404,6 +424,29 @@ function saveStudent() {
     });
 }
 
+// Filter Section options by selected Year Level (1st–4th Year)
+function filterSectionsByYear(yearSelId, secSelId) {
+    const yr = (document.getElementById(yearSelId)?.value || '').toLowerCase();
+    const secSel = document.getElementById(secSelId);
+    if (!secSel) return;
+    Array.from(secSel.options).forEach((opt, i) => {
+        if (i === 0) { opt.hidden = false; return; }
+        const optYr = (opt.getAttribute('data-year') || '').toLowerCase();
+        opt.hidden = Boolean(yr && optYr && optYr !== yr);
+    });
+    const cur = secSel.options[secSel.selectedIndex];
+    if (cur && cur.hidden) secSel.value = '';
+}
+
+function syncYearFromSection(secSelId, yearSelId) {
+    const secSel = document.getElementById(secSelId);
+    const yrSel = document.getElementById(yearSelId);
+    if (!secSel || !yrSel) return;
+    const opt = secSel.options[secSel.selectedIndex];
+    const optYr = opt?.getAttribute('data-year') || '';
+    if (optYr) yrSel.value = optYr;
+}
+
 // Open Edit Student Modal
 function openEditStudentModal(id, fullname, username, email, sectionId, studentNumber) {
     document.getElementById('edit_s_id').value = id;
@@ -418,7 +461,11 @@ function openEditStudentModal(id, fullname, username, email, sectionId, studentN
     document.getElementById('edit_s_username').value = username;
     document.getElementById('edit_s_email').value = email;
     document.getElementById('edit_s_student_number').value = studentNumber || '';
+    const yrEl = document.getElementById('edit_s_year_level');
+    if (yrEl) yrEl.value = '';
+    filterSectionsByYear('edit_s_year_level', 'edit_s_section_id');
     document.getElementById('edit_s_section_id').value = sectionId || '';
+    syncYearFromSection('edit_s_section_id', 'edit_s_year_level');
     document.getElementById('edit_s_password').value = '';
     bootstrap.Modal.getOrCreateInstance(document.getElementById('editStudentModal')).show();
 }
@@ -536,6 +583,7 @@ function importStudentsCsv() {
 
 document.getElementById('addStudentModal')?.addEventListener('hidden.bs.modal', () => {
     document.getElementById('addStudentForm')?.reset();
+    filterSectionsByYear('s_year_level', 's_section_id');
 });
 document.getElementById('importStudentsModal')?.addEventListener('hidden.bs.modal', () => {
     document.getElementById('importStudentsForm')?.reset();

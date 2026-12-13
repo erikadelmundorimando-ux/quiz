@@ -35,6 +35,7 @@ function csv_map_headers(array $row): ?array {
         'email'          => ['email', 'email_address', 'email address', 'e-mail'],
         'username'       => ['username', 'user_name', 'user name', 'user'],
         'password'       => ['password', 'pass', 'initial_password', 'initial password'],
+        'year_level'     => ['year_level', 'year level', 'year', 'yr', 'yr_level', 'level'],
         'section'        => ['section', 'section_code', 'section code', 'block', 'class_section'],
     ];
 
@@ -103,14 +104,28 @@ function import_students_from_csv(array $file, array $options): array {
     // 4. Validate target section / subject before processing rows
     $section_code = null;
     $activeSectionsByCode = [];
+    $activeSectionsByYearCode = [];
     $ambiguousSectionCodes = [];
-    foreach (db_fetch_all('SELECT id, section_code FROM sections WHERE is_active = 1 ORDER BY id DESC') as $asRow) {
+    $normYear = static function (string $y): string {
+        $t = strtolower(trim($y));
+        if ($t === '1' || $t === '1st' || $t === '1st year' || $t === 'first year') return '1st year';
+        if ($t === '2' || $t === '2nd' || $t === '2nd year' || $t === 'second year') return '2nd year';
+        if ($t === '3' || $t === '3rd' || $t === '3rd year' || $t === 'third year') return '3rd year';
+        if ($t === '4' || $t === '4th' || $t === '4th year' || $t === 'fourth year') return '4th year';
+        return $t;
+    };
+    foreach (db_fetch_all('SELECT id, section_code, year_level FROM sections WHERE is_active = 1 ORDER BY id DESC') as $asRow) {
         $key = strtolower(trim((string) $asRow['section_code']));
+        $yrKey = $normYear((string) ($asRow['year_level'] ?? ''));
         if ($key === '') continue;
+        $rec = ['id' => (int) $asRow['id'], 'code' => $asRow['section_code'], 'year_level' => (string) ($asRow['year_level'] ?? ''), 'year_norm' => $yrKey];
         if (isset($activeSectionsByCode[$key])) {
             $ambiguousSectionCodes[$key] = true;
         } else {
-            $activeSectionsByCode[$key] = ['id' => (int) $asRow['id'], 'code' => $asRow['section_code']];
+            $activeSectionsByCode[$key] = $rec;
+        }
+        if ($yrKey !== '' && !isset($activeSectionsByYearCode[$yrKey . '|' . $key])) {
+            $activeSectionsByYearCode[$yrKey . '|' . $key] = $rec;
         }
     }
     if ($mode === 'admin_section') {
@@ -235,6 +250,7 @@ function import_students_from_csv(array $file, array $options): array {
         $email         = strtolower($get('email'));
         $username      = $get('username');
         $password      = $get('password');
+        $rowYearLevel  = $get('year_level');
         $rowSection    = $get('section');
 
         // Required fields
@@ -244,7 +260,7 @@ function import_students_from_csv(array $file, array $options): array {
         }
 
         // Formula injection guard
-        if (csv_has_formula_prefix($firstName) || csv_has_formula_prefix($lastName) || csv_has_formula_prefix($username) || csv_has_formula_prefix($studentNumber) || csv_has_formula_prefix($rowSection)) {
+        if (csv_has_formula_prefix($firstName) || csv_has_formula_prefix($lastName) || csv_has_formula_prefix($username) || csv_has_formula_prefix($studentNumber) || csv_has_formula_prefix($rowSection) || csv_has_formula_prefix($rowYearLevel)) {
             $skippedAll[] = "Row {$ln}: Field cannot start with =, +, -, or @.";
             continue;
         }
@@ -355,11 +371,20 @@ function import_students_from_csv(array $file, array $options): array {
         if ($mode === 'admin_section') {
             if ($rowSection !== '') {
                 $secKey = strtolower($rowSection);
-                if (!empty($ambiguousSectionCodes[$secKey])) {
-                    $skippedAll[] = "Row {$ln}: Section '{$rowSection}' matches multiple active sections. Pick a Default Section in the dropdown or use unique section codes.";
-                    continue;
+                $yrNorm = $rowYearLevel !== '' ? $normYear($rowYearLevel) : '';
+                if ($yrNorm !== '' && isset($activeSectionsByYearCode[$yrNorm . '|' . $secKey])) {
+                    $matchedSec = $activeSectionsByYearCode[$yrNorm . '|' . $secKey];
+                } else {
+                    if (!empty($ambiguousSectionCodes[$secKey])) {
+                        $skippedAll[] = "Row {$ln}: Section '{$rowSection}' matches multiple active sections. Specify year_level or pick a Default Section.";
+                        continue;
+                    }
+                    $matchedSec = $activeSectionsByCode[$secKey] ?? null;
+                    if ($matchedSec && $yrNorm !== '' && $matchedSec['year_norm'] !== '' && $matchedSec['year_norm'] !== $yrNorm) {
+                        $skippedAll[] = "Row {$ln}: Section '{$rowSection}' belongs to {$matchedSec['year_level']}, not '{$rowYearLevel}'.";
+                        continue;
+                    }
                 }
-                $matchedSec = $activeSectionsByCode[$secKey] ?? null;
                 if (!$matchedSec) {
                     $skippedAll[] = "Row {$ln}: Section '{$rowSection}' does not exist or is inactive. Create it on the Sections page first.";
                     continue;
