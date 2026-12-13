@@ -9,25 +9,25 @@
             <div class="modal-body">
                 <input type="hidden" id="enroll_subject_id">
 
+                <?php if (is_admin()): ?>
                 <ul class="nav nav-tabs mb-3" role="tablist">
                     <li class="nav-item">
                         <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabExisting" type="button">
                             <i class="bi bi-people"></i> Students <span class="badge bg-primary-subtle text-primary ms-1" id="enrollCountBadge">0</span>
                         </button>
                     </li>
-                    <?php if (is_admin()): ?>
                     <li class="nav-item">
                         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabNew" type="button">
                             <i class="bi bi-person-plus"></i> Register New
                         </button>
                     </li>
-                    <?php endif; ?>
-                    <li class="nav-item">
-                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabImportCsv" type="button">
-                            <i class="bi bi-file-earmark-arrow-up"></i> Import CSV
-                        </button>
-                    </li>
                 </ul>
+                <?php else: ?>
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="small text-muted">Enrolled students:</span>
+                    <span class="badge bg-primary-subtle text-primary" id="enrollCountBadge">0</span>
+                </div>
+                <?php endif; ?>
 
                 <div class="tab-content">
                     <div class="tab-pane fade show active" id="tabExisting">
@@ -85,24 +85,6 @@
                         </form>
                     </div>
                     <?php endif; ?>
-                    <div class="tab-pane fade" id="tabImportCsv">
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label class="form-label mb-0" for="enroll_csv_file">CSV File *</label>
-                                <a href="<?= BASE_URL ?>/student_import_template.csv" download class="small text-decoration-none">
-                                    <i class="bi bi-download"></i> Sample CSV
-                                </a>
-                            </div>
-                            <input type="file" class="form-control" id="enroll_csv_file" accept=".csv,text/csv">
-                            <div class="form-text mt-1">
-                                <strong>Required:</strong> <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>username</code><br>
-                                <strong>Optional:</strong> <code>student_number</code> (auto), <code>year_level</code>, <code>section</code>, <code>password</code> (default: <strong>123456</strong>)
-                            </div>
-                        </div>
-                        <button type="button" class="btn btn-primary w-100" id="enrollCsvBtn" onclick="importClassCsv()">
-                            <i class="bi bi-upload"></i> Import &amp; Enroll Students
-                        </button>
-                    </div>
                 </div>
             </div>
             <div class="modal-footer border-0 pt-0">
