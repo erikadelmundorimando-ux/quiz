@@ -271,4 +271,15 @@ if ($action === 'import_students_csv') {
     jsonResponse($result);
 }
 
+if ($action === 'import_teachers_csv') {
+    require_admin();
+    require_once __DIR__ . '/../includes/student_csv_import.php';
+
+    $file = $_FILES['csv_file'] ?? [];
+    $result = import_teachers_from_csv($file, [
+        'default_password' => '123456',
+    ]);
+    jsonResponse($result);
+}
+
 jsonResponse(['success' => false, 'message' => 'Invalid action.']);

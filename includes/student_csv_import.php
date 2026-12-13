@@ -440,3 +440,219 @@ function import_students_from_csv(array $file, array $options): array {
         'default_password'   => $defaultPassword,
     ];
 }
+
+function import_teachers_from_csv(array $file, array $options = []): array {
+    $defaultPassword = (string) ($options['default_password'] ?? '123456');
+    $maxRows         = 300;
+    $maxBytes        = 2 * 1024 * 1024; // 2 MB
+
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return ['success' => false, 'message' => 'Please select a valid CSV file to upload.'];
+    }
+    $size = (int) ($file['size'] ?? 0);
+    if ($size <= 0) {
+        return ['success' => false, 'message' => 'The uploaded CSV file is empty.'];
+    }
+    if ($size > $maxBytes) {
+        return ['success' => false, 'message' => 'CSV file exceeds the 2 MB size limit.'];
+    }
+    $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+    if (!in_array($ext, ['csv', 'txt'], true)) {
+        return ['success' => false, 'message' => 'Invalid file type (.' . $ext . '). Please upload a .csv file.'];
+    }
+
+    $raw = @file_get_contents($file['tmp_name']);
+    if ($raw === false || trim($raw) === '') {
+        return ['success' => false, 'message' => 'Could not read the uploaded CSV file.'];
+    }
+    if (substr($raw, 0, 4) === "PK\x03\x04" || strpos($raw, "\0") !== false) {
+        return [
+            'success' => false,
+            'message' => 'This looks like an Excel (.xlsx) or binary file. Please use Save As -> CSV (Comma delimited) first.'
+        ];
+    }
+
+    if (function_exists('mb_check_encoding') && !mb_check_encoding($raw, 'UTF-8')) {
+        $raw = mb_convert_encoding($raw, 'UTF-8', 'Windows-1252');
+    }
+    $raw = preg_replace('/^\xEF\xBB\xBF/', '', $raw);
+    $raw = str_replace(["\r\n", "\r"], "\n", $raw);
+
+    $firstLine = '';
+    foreach (explode("\n", $raw) as $ln) {
+        if (trim($ln) !== '') {
+            $firstLine = $ln;
+            break;
+        }
+    }
+    if ($firstLine === '') {
+        return ['success' => false, 'message' => 'The uploaded CSV file contains no data rows.'];
+    }
+    $delimiter = csv_detect_delimiter($firstLine);
+
+    $stream = fopen('php://temp', 'r+');
+    fwrite($stream, $raw);
+    rewind($stream);
+
+    $rows = [];
+    $lineNo = 0;
+    while (($parsed = fgetcsv($stream, 0, $delimiter)) !== false) {
+        $lineNo++;
+        $nonEmpty = false;
+        foreach ($parsed as $cell) {
+            if (csv_clean_cell($cell) !== '') {
+                $nonEmpty = true;
+                break;
+            }
+        }
+        if (!$nonEmpty) continue;
+        $rows[] = ['line' => $lineNo, 'cells' => $parsed];
+        if (count($rows) > $maxRows + 1) {
+            fclose($stream);
+            return ['success' => false, 'message' => "Too many rows. Maximum {$maxRows} teachers per CSV import."];
+        }
+    }
+    fclose($stream);
+
+    if (count($rows) === 0) {
+        return ['success' => false, 'message' => 'No valid rows found in CSV file.'];
+    }
+
+    $headerMap = csv_map_headers($rows[0]['cells']);
+    if ($headerMap !== null) {
+        array_shift($rows);
+    } else {
+        $headerMap = [
+            'first_name' => 0,
+            'last_name'  => 1,
+            'email'      => 2,
+            'username'   => 3,
+            'password'   => 4,
+        ];
+    }
+
+    if (count($rows) === 0) {
+        return ['success' => false, 'message' => 'CSV contains only a header row and no teacher records.'];
+    }
+
+    $defaultPasswordHash = password_hash($defaultPassword, PASSWORD_DEFAULT);
+    $imported = 0;
+    $defaultPwCount = 0;
+    $skippedAll = [];
+    $seenUsernames = [];
+    $seenEmails = [];
+
+    foreach ($rows as $entry) {
+        $ln = $entry['line'];
+        $c  = $entry['cells'];
+
+        $get = function (string $field) use ($headerMap, $c): string {
+            if (!isset($headerMap[$field])) return '';
+            $idx = $headerMap[$field];
+            return isset($c[$idx]) ? csv_clean_cell($c[$idx]) : '';
+        };
+
+        $firstName = $get('first_name');
+        $lastName  = $get('last_name');
+        $email     = strtolower($get('email'));
+        $username  = $get('username');
+        $password  = $get('password');
+
+        if ($firstName === '' || $lastName === '' || $email === '' || $username === '') {
+            $skippedAll[] = "Row {$ln}: Missing required field(s) (first_name, last_name, email, username).";
+            continue;
+        }
+        if (csv_has_formula_prefix($firstName) || csv_has_formula_prefix($lastName) || csv_has_formula_prefix($username)) {
+            $skippedAll[] = "Row {$ln}: Field cannot start with =, +, -, or @.";
+            continue;
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $skippedAll[] = "Row {$ln}: Invalid email format ('{$email}').";
+            continue;
+        }
+        if (preg_match('/\s|[\x00-\x1F]/', $username)) {
+            $skippedAll[] = "Row {$ln}: Username '{$username}' cannot contain spaces or control characters.";
+            continue;
+        }
+
+        $fullName = trim($firstName . ' ' . $lastName);
+        if (strlen($fullName) > 100 || strlen($username) > 50 || strlen($email) > 100) {
+            $skippedAll[] = "Row {$ln}: One or more fields exceed database column length limits.";
+            continue;
+        }
+
+        $usedDefaultPw = false;
+        if ($password === '') {
+            $hashed = $defaultPasswordHash;
+            $usedDefaultPw = true;
+        } elseif (strlen($password) < 6) {
+            $skippedAll[] = "Row {$ln}: Password for '{$username}' must be at least 6 characters (or leave blank for default {$defaultPassword}).";
+            continue;
+        } else {
+            $hashed = password_hash($password, PASSWORD_DEFAULT);
+        }
+
+        $userKey = strtolower($username);
+        if (isset($seenUsernames[$userKey])) {
+            $skippedAll[] = "Row {$ln}: Duplicate username '{$username}' within the same CSV (already on row {$seenUsernames[$userKey]}).";
+            continue;
+        }
+        if (isset($seenEmails[$email])) {
+            $skippedAll[] = "Row {$ln}: Duplicate email '{$email}' within the same CSV (already on row {$seenEmails[$email]}).";
+            continue;
+        }
+        $seenUsernames[$userKey] = $ln;
+        $seenEmails[$email] = $ln;
+
+        $exists = db_fetch_one(
+            'SELECT id, username, email FROM users WHERE LOWER(username) = ? OR LOWER(email) = ? LIMIT 1',
+            'ss',
+            $userKey,
+            $email
+        );
+        if ($exists) {
+            $skippedAll[] = "Row {$ln}: Username '{$username}' or email '{$email}' already exists.";
+            continue;
+        }
+
+        $ins = db_execute(
+            'INSERT INTO users (full_name, email, username, password, role, teacher_id)
+             VALUES (?, ?, ?, ?, \'teacher\', NULL)',
+            'ssss',
+            $fullName,
+            $email,
+            $username,
+            $hashed
+        );
+        if (!$ins || ($ins['insert_id'] ?? 0) <= 0) {
+            $skippedAll[] = "Row {$ln}: Database error while saving '{$username}'.";
+            continue;
+        }
+
+        $imported++;
+        if ($usedDefaultPw) {
+            $defaultPwCount++;
+        }
+    }
+
+    $skippedCount = count($skippedAll);
+    $displayedSkipped = array_slice($skippedAll, 0, 15);
+    if ($skippedCount > 15) {
+        $displayedSkipped[] = '...and ' . ($skippedCount - 15) . ' more skipped row(s).';
+    }
+
+    $parts = [];
+    if ($imported > 0) $parts[] = "{$imported} new teacher(s) imported";
+    if ($skippedCount > 0) $parts[] = "{$skippedCount} skipped";
+    if (empty($parts)) $parts[] = 'No teachers were imported';
+
+    return [
+        'success'          => ($imported > 0),
+        'message'          => implode(', ', $parts) . '.',
+        'imported'         => $imported,
+        'skipped_count'    => $skippedCount,
+        'skipped'          => $displayedSkipped,
+        'default_pw_count' => $defaultPwCount,
+        'default_password' => $defaultPassword,
+    ];
+}
