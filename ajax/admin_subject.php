@@ -50,6 +50,22 @@ if ($action === 'save_subject') {
         jsonResponse(['success' => false, 'message' => 'Selected instructor is not valid.']);
     }
 
+    $maxSubjectsPerTerm = 3;
+    $teacherLoadRow = db_fetch_one(
+        'SELECT COUNT(*) AS c FROM subjects WHERE teacher_id = ? AND semester = ? AND school_year = ? AND id != ?',
+        'issi',
+        $teacher_id,
+        $semester,
+        $school_year,
+        $id
+    );
+    if ((int) ($teacherLoadRow['c'] ?? 0) >= $maxSubjectsPerTerm) {
+        jsonResponse([
+            'success' => false,
+            'message' => "This instructor already has {$maxSubjectsPerTerm} assigned subjects for {$semester} ({$school_year}). Maximum load is {$maxSubjectsPerTerm} subjects per instructor."
+        ]);
+    }
+
     $dup_offering = db_fetch_one(
         'SELECT id FROM subjects WHERE subject_code = ? AND section_id = ? AND semester = ? AND school_year = ? AND id != ? LIMIT 1',
         'sissi',

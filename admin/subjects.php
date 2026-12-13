@@ -17,7 +17,13 @@ while ($row = mysqli_fetch_assoc($res)) {
     $subjects[] = $row;
 }
 
-$teachers = db_fetch_all('SELECT id, full_name FROM users WHERE role = \'teacher\' ORDER BY full_name ASC');
+$teachers = db_fetch_all("
+    SELECT u.id, u.full_name,
+           (SELECT COUNT(*) FROM subjects s2 WHERE s2.teacher_id = u.id) AS subject_count
+    FROM users u
+    WHERE u.role = 'teacher'
+    ORDER BY u.full_name ASC
+");
 $sections = list_sections();
 $existing_sections = $sections;
 
@@ -146,10 +152,11 @@ include __DIR__ . '/../includes/header.php';
                             <label class="form-label">Assign Instructor *</label>
                             <select class="form-select" id="subj_teacher" required>
                                 <option value="">Select teacher...</option>
-                                <?php foreach ($teachers as $t): ?>
-                                <option value="<?= $t['id'] ?>"><?= htmlspecialchars($t['full_name']) ?></option>
+                                <?php foreach ($teachers as $t): $tc = (int) ($t['subject_count'] ?? 0); ?>
+                                <option value="<?= $t['id'] ?>"><?= htmlspecialchars($t['full_name'] . " ({$tc}/3 subjects)") ?></option>
                                 <?php endforeach; ?>
                             </select>
+                            <div class="form-text">Max 3 subjects per instructor per semester.</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">College section for this class *</label>
