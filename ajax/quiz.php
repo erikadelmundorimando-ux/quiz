@@ -622,8 +622,11 @@ if ($action === 'suggest_quiz') {
         ],
     ];
 
+    $t0 = microtime(true);
     $ai = call_gemini_json($prompt, $schema);
     if (!$ai['ok']) {
+        $remainUs = (int) round((1.4 - (microtime(true) - $t0)) * 1000000);
+        if ($remainUs > 0) usleep($remainUs);
         jsonResponse([
             'success'       => true,
             'subject_label' => $subject_label,
@@ -715,8 +718,11 @@ if ($action === 'generate_ai') {
         'required' => ['suggested_title', 'suggested_category', 'suggested_description', 'questions'],
     ];
 
+    $t0 = microtime(true);
     $ai = call_gemini_json($prompt, $schema);
     if (!$ai['ok']) {
+        $remainUs = (int) round((1.8 - (microtime(true) - $t0)) * 1000000);
+        if ($remainUs > 0) usleep($remainUs);
         $fb = local_fallback_questions($subject_label, $category, $topic, $difficulty, $amount);
         jsonResponse([
             'success'               => true,
