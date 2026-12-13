@@ -50,11 +50,28 @@ include __DIR__ . '/../includes/header.php';
         <div class="card-box">
             <div class="card-box-header">
                 <span class="card-box-title">All Quizzes</span>
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap align-items-center">
                     <div class="search-bar">
                         <i class="bi bi-search"></i>
                         <input type="text" id="quizSearch" placeholder="Search quizzes...">
                     </div>
+                    <?php
+                        $quizClassLabels = [];
+                        foreach ($quizzes as $qz) {
+                            if (!empty($qz['subject_code'])) {
+                                $lbl = $qz['subject_code'] . (!empty($qz['section_code']) ? ' · ' . $qz['section_code'] : '');
+                                $quizClassLabels[$lbl] = true;
+                            }
+                        }
+                        $quizClassList = array_keys($quizClassLabels);
+                        sort($quizClassList);
+                    ?>
+                    <select class="form-select form-select-sm" id="quizClassFilter" style="width:auto;">
+                        <option value="">All Classes</option>
+                        <?php foreach ($quizClassList as $cl): ?>
+                        <option value="<?= htmlspecialchars($cl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($cl) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                     <select class="form-select form-select-sm" id="categoryFilter" style="width:auto;">
                         <option value="">All Categories</option>
                         <option>Programming</option>
@@ -63,6 +80,12 @@ include __DIR__ . '/../includes/header.php';
                         <option>Networking</option>
                         <option>General</option>
                     </select>
+                    <select class="form-select form-select-sm" id="quizStatusFilter" style="width:auto;">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Hidden">Hidden</option>
+                    </select>
+                    <button type="button" id="quizResetFilter" class="btn btn-outline btn-sm" style="display:none;"><i class="bi bi-x-circle"></i> Reset</button>
                     <button class="btn-primary" onclick="openCreateModal()">
                         <i class="bi bi-plus-lg"></i> Create Quiz
                     </button>

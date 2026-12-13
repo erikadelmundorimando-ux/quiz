@@ -217,6 +217,7 @@ function deleteQuiz(id, name) {
             .then(data => {
                 if (data.success) {
                     document.getElementById(`quiz-row-${id}`)?.remove();
+                    if (window.teacherQuizTableCtrl) window.teacherQuizTableCtrl.refresh();
                     Swal.fire({ icon: 'success', title: 'Deleted!', text: data.message, timer: 1800, showConfirmButton: false });
                 } else {
                     Swal.fire({ icon: 'error', title: 'Error', text: data.message });
@@ -480,24 +481,20 @@ function generateQuestionsWithAI() {
     });
 }
 
-// Init combined search + category filter on teacher/quizzes.php
+// Init combined filters + pagination on teacher/quizzes.php
 document.addEventListener('DOMContentLoaded', () => {
-    const searchEl = document.getElementById('quizSearch');
-    const catEl = document.getElementById('categoryFilter');
-    const tbody = document.getElementById('quizTableBody');
-    if (!tbody) return;
-    const applyTeacherQuizFilters = () => {
-        const q = (searchEl?.value || '').trim().toLowerCase();
-        const cat = (catEl?.value || '').trim().toLowerCase();
-        tbody.querySelectorAll('tr').forEach(row => {
-            if (!row.id || !row.id.startsWith('quiz-row-')) return;
-            const matchText = !q || row.textContent.toLowerCase().includes(q);
-            const cell = row.cells[1];
-            const matchCat = !cat || (cell && cell.textContent.toLowerCase().includes(cat));
-            row.style.display = (matchText && matchCat) ? '' : 'none';
+    if (document.getElementById('quizTableBody') && typeof initTableControls === 'function') {
+        window.teacherQuizTableCtrl = initTableControls({
+            tbodyId: 'quizTableBody',
+            searchId: 'quizSearch',
+            resetId: 'quizResetFilter',
+            perPage: 10,
+            filters: [
+                { id: 'quizClassFilter', colIndex: 0 },
+                { id: 'categoryFilter', colIndex: 1 },
+                { id: 'quizStatusFilter', colIndex: 4 }
+            ]
         });
-    };
-    searchEl?.addEventListener('input', applyTeacherQuizFilters);
-    catEl?.addEventListener('change', applyTeacherQuizFilters);
+    }
     document.getElementById('quizSubject')?.addEventListener('change', syncCategoryFromSubject);
 });

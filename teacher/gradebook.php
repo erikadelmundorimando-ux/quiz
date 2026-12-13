@@ -67,23 +67,29 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="card-box mb-4">
-            <div class="card-box-header flex-wrap">
+            <div class="card-box-header flex-wrap gap-2">
                 <span class="card-box-title">Course Gradebook</span>
-                <form method="GET" class="d-flex gap-2 flex-wrap">
-                    <input type="hidden" name="filter_school_year" value="<?= htmlspecialchars($_SESSION['filter_school_year'] ?? '') ?>">
-                    <input type="hidden" name="filter_semester" value="<?= htmlspecialchars($_SESSION['filter_semester'] ?? '') ?>">
-                    <select name="subject_id" class="form-select" onchange="this.form.submit()">
-                        <?php if (empty($subjects)): ?>
-                            <option value="">No subjects assigned</option>
-                        <?php else: ?>
-                            <?php foreach ($subjects as $s): ?>
-                            <option value="<?= $s['id'] ?>" <?= $selected_subject_id == $s['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($s['subject_code'] . ' - ' . $s['subject_name'] . (!empty($s['section_code']) ? ' (' . $s['section_code'] . ')' : '')) ?>
-                            </option>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </select>
-                </form>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <div class="search-bar">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="gradebookSearch" placeholder="Search student or section...">
+                    </div>
+                    <form method="GET" class="d-flex gap-2 flex-wrap">
+                        <input type="hidden" name="filter_school_year" value="<?= htmlspecialchars($_SESSION['filter_school_year'] ?? '') ?>">
+                        <input type="hidden" name="filter_semester" value="<?= htmlspecialchars($_SESSION['filter_semester'] ?? '') ?>">
+                        <select name="subject_id" class="form-select" onchange="this.form.submit()">
+                            <?php if (empty($subjects)): ?>
+                                <option value="">No subjects assigned</option>
+                            <?php else: ?>
+                                <?php foreach ($subjects as $s): ?>
+                                <option value="<?= $s['id'] ?>" <?= $selected_subject_id == $s['id'] ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($s['subject_code'] . ' - ' . $s['subject_name'] . (!empty($s['section_code']) ? ' (' . $s['section_code'] . ')' : '')) ?>
+                                </option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </select>
+                    </form>
+                </div>
             </div>
 
             <?php if ($weight_info && $selected_subject_id > 0): ?>
@@ -126,7 +132,7 @@ include __DIR__ . '/../includes/header.php';
                             <th class="bg-light text-center">Final Grade</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody id="gradebookTableBody">
                         <?php if (empty($grades)): ?>
                         <tr><td colspan="<?= count($activities) + 2 ?>" class="text-center text-muted p-4">No students enrolled.</td></tr>
                         <?php else: ?>
@@ -191,3 +197,12 @@ include __DIR__ . '/../includes/header.php';
 </div>
 </div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
+<script>
+if (document.getElementById('gradebookTableBody')) {
+    initTableControls({
+        tbodyId: 'gradebookTableBody',
+        searchId: 'gradebookSearch',
+        perPage: 15
+    });
+}
+</script>

@@ -71,6 +71,28 @@ include __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
         <div class="card-box">
+            <div class="card-box-header flex-wrap gap-2">
+                <span class="card-box-title">Class Offerings (<span id="subjectCount"><?= count($subjects) ?></span>)</span>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <select id="subjectSectionFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Sections</option>
+                        <?php foreach ($existing_sections as $sec): ?>
+                        <option value="<?= htmlspecialchars($sec['section_code'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($sec['section_code']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select id="subjectTeacherFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Instructors</option>
+                        <?php foreach ($teachers as $t): ?>
+                        <option value="<?= htmlspecialchars($t['full_name'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($t['full_name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="search-bar">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="subjectSearch" placeholder="Search code, subject...">
+                    </div>
+                    <button type="button" id="subjectResetFilter" class="btn btn-outline btn-sm" style="display:none;"><i class="bi bi-x-circle"></i> Reset</button>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table-custom">
                     <thead>
@@ -307,6 +329,18 @@ function deleteSubject(id) {
         .catch(() => Swal.fire({ icon: 'error', title: 'Error', text: 'Could not delete class offering.' }));
     });
 }
+
+initTableControls({
+    tbodyId: 'subjectTableBody',
+    searchId: 'subjectSearch',
+    countId: 'subjectCount',
+    resetId: 'subjectResetFilter',
+    perPage: 10,
+    filters: [
+        { id: 'subjectSectionFilter', colIndex: 3 },
+        { id: 'subjectTeacherFilter', colIndex: 4 }
+    ]
+});
 </script>
 <?php
 $pageScripts = ob_get_clean();

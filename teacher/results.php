@@ -175,11 +175,37 @@ include __DIR__ . '/../includes/header.php';
 
         <!-- All Individual Quiz Results -->
         <div class="card-box">
-            <div class="card-box-header">
-                <span class="card-box-title">All Quiz Results</span>
-                <div class="search-bar">
-                    <i class="bi bi-search"></i>
-                    <input type="text" id="quizSearch" placeholder="Search student or quiz...">
+            <div class="card-box-header flex-wrap gap-2">
+                <span class="card-box-title">All Quiz Results (<span id="tResultCount"><?= count($quiz_results) ?></span>)</span>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <?php
+                        $resSections = array_values(array_unique(array_filter(array_column($quiz_results, 'student_section'))));
+                        sort($resSections);
+                        $resQuizzes = array_values(array_unique(array_filter(array_column($quiz_results, 'quiz_title'))));
+                        sort($resQuizzes);
+                    ?>
+                    <select id="tResultSectionFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Sections</option>
+                        <?php foreach ($resSections as $rs): ?>
+                        <option value="<?= htmlspecialchars($rs, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($rs) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select id="tResultQuizFilter" class="form-select form-select-sm" style="width:auto;max-width:200px;">
+                        <option value="">All Quizzes</option>
+                        <?php foreach ($resQuizzes as $rq): ?>
+                        <option value="<?= htmlspecialchars($rq, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($rq) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select id="tResultStatusFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Status</option>
+                        <option value="Passed">Passed</option>
+                        <option value="Failed">Failed</option>
+                    </select>
+                    <div class="search-bar">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="quizSearch" placeholder="Search student or quiz...">
+                    </div>
+                    <button type="button" id="tResultResetFilter" class="btn btn-outline btn-sm" style="display:none;"><i class="bi bi-x-circle"></i> Reset</button>
                 </div>
             </div>
             <div class="table-responsive">
@@ -224,5 +250,16 @@ include __DIR__ . '/../includes/header.php';
 </div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 <script>
-initSearch('quizSearch', 'quizResultBody');
+initTableControls({
+    tbodyId: 'quizResultBody',
+    searchId: 'quizSearch',
+    countId: 'tResultCount',
+    resetId: 'tResultResetFilter',
+    perPage: 10,
+    filters: [
+        { id: 'tResultSectionFilter', colIndex: 1 },
+        { id: 'tResultQuizFilter', colIndex: 2 },
+        { id: 'tResultStatusFilter', colIndex: 5 }
+    ]
+});
 </script>

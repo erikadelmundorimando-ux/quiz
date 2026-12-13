@@ -68,14 +68,31 @@ include __DIR__ . '/../includes/header.php';
         <div class="card-box">
             <div class="card-box-header">
                 <span class="card-box-title">Student List</span>
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap align-items-center">
                     <a href="<?= BASE_URL ?>/teacher/subjects.php" class="btn btn-primary btn-sm">
                         <i class="bi bi-journal-bookmark"></i> Manage Class Lists
                     </a>
+                    <?php
+                        $stuSections = array_values(array_unique(array_filter(array_column($students, 'section_label'))));
+                        sort($stuSections);
+                    ?>
+                    <select id="tStudentSectionFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Sections</option>
+                        <?php foreach ($stuSections as $secLbl): ?>
+                        <option value="<?= htmlspecialchars($secLbl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($secLbl) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select id="tStudentClassFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Classes</option>
+                        <?php foreach ($teacher_subjects as $ts): ?>
+                        <option value="<?= htmlspecialchars($ts['subject_code'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($ts['subject_code'] . ' — ' . $ts['subject_name']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                     <div class="search-bar">
                         <i class="bi bi-search"></i>
                         <input type="text" id="studentSearch" placeholder="Search name, section, or email...">
                     </div>
+                    <button type="button" id="tStudentResetFilter" class="btn btn-outline btn-sm" style="display:none;"><i class="bi bi-x-circle"></i> Reset</button>
                 </div>
             </div>
             <div class="table-responsive">
@@ -145,6 +162,14 @@ include __DIR__ . '/../includes/header.php';
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 <script>
-initSearch('studentSearch', 'studentTableBody');
-
+initTableControls({
+    tbodyId: 'studentTableBody',
+    searchId: 'studentSearch',
+    resetId: 'tStudentResetFilter',
+    perPage: 10,
+    filters: [
+        { id: 'tStudentSectionFilter', colIndex: 1 },
+        { id: 'tStudentClassFilter', colIndex: 3 }
+    ]
+});
 </script>

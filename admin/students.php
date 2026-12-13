@@ -50,17 +50,31 @@ include __DIR__ . '/../includes/header.php';
         <div class="card-box">
             <div class="card-box-header">
                 <span class="card-box-title">Student Directory</span>
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap align-items-center">
                     <button class="btn btn-outline btn-sm" data-bs-toggle="modal" data-bs-target="#importStudentsModal">
                         <i class="bi bi-file-earmark-arrow-up"></i> Import CSV
                     </button>
                     <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addStudentModal">
                         <i class="bi bi-person-plus-fill"></i> Add Student
                     </button>
+                    <select id="studentYearFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Years</option>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                    </select>
+                    <select id="studentSectionFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Sections</option>
+                        <?php foreach ($sections_list as $sec): ?>
+                        <option value="<?= htmlspecialchars($sec['section_code'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($sec['section_code']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                     <div class="search-bar">
                         <i class="bi bi-search"></i>
                         <input type="text" id="studentSearch" placeholder="Search name, email, or teacher...">
                     </div>
+                    <button type="button" id="studentResetFilter" class="btn btn-outline btn-sm" style="display:none;"><i class="bi bi-x-circle"></i> Reset</button>
                 </div>
             </div>
             <div class="table-responsive">
@@ -318,12 +332,16 @@ include __DIR__ . '/../includes/header.php';
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 
 <script>
-// Live search
-document.getElementById('studentSearch').addEventListener('input', function() {
-    var q = this.value.toLowerCase();
-    document.querySelectorAll('#studentTableBody tr').forEach(function(row) {
-        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-    });
+// Combined filter + pagination
+initTableControls({
+    tbodyId: 'studentTableBody',
+    searchId: 'studentSearch',
+    resetId: 'studentResetFilter',
+    perPage: 10,
+    filters: [
+        { id: 'studentYearFilter', colIndex: 2 },
+        { id: 'studentSectionFilter', colIndex: 2 }
+    ]
 });
 
 // Delete student with confirmation

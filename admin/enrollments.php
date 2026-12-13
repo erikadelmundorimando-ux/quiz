@@ -60,11 +60,40 @@ include __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="card-box">
-            <div class="card-box-header">
-                <span class="card-box-title">Enrollment Records (<?= count($rows) ?>)</span>
-                <div class="search-bar">
-                    <i class="bi bi-search"></i>
-                    <input type="text" id="enrollSearch" placeholder="Search student, subject, teacher...">
+            <div class="card-box-header flex-wrap gap-2">
+                <span class="card-box-title">Enrollment Records (<span id="enrollCount"><?= count($rows) ?></span>)</span>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <?php
+                        $enrSections = array_values(array_unique(array_filter(array_column($rows, 'section'))));
+                        sort($enrSections);
+                        $enrSubjects = array_values(array_unique(array_filter(array_column($rows, 'subject_code'))));
+                        sort($enrSubjects);
+                        $enrTeachers = array_values(array_unique(array_filter(array_column($rows, 'teacher_name'))));
+                        sort($enrTeachers);
+                    ?>
+                    <select id="enrollSectionFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Sections</option>
+                        <?php foreach ($enrSections as $sec): ?>
+                        <option value="<?= htmlspecialchars($sec, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($sec) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select id="enrollSubjectFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Subjects</option>
+                        <?php foreach ($enrSubjects as $sc): ?>
+                        <option value="<?= htmlspecialchars($sc, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($sc) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <select id="enrollTeacherFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Instructors</option>
+                        <?php foreach ($enrTeachers as $tn): ?>
+                        <option value="<?= htmlspecialchars($tn, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($tn) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <div class="search-bar">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="enrollSearch" placeholder="Search student, subject, teacher...">
+                    </div>
+                    <button type="button" id="enrollResetFilter" class="btn btn-outline btn-sm" style="display:none;"><i class="bi bi-x-circle"></i> Reset</button>
                 </div>
             </div>
             <p class="text-muted small px-3 mb-0">Students may appear multiple times — one row per subject. Different teachers can enroll the same student.</p>
@@ -110,5 +139,16 @@ include __DIR__ . '/../includes/header.php';
 </div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 <script>
-initSearch('enrollSearch', 'enrollTableBody');
+initTableControls({
+    tbodyId: 'enrollTableBody',
+    searchId: 'enrollSearch',
+    countId: 'enrollCount',
+    resetId: 'enrollResetFilter',
+    perPage: 15,
+    filters: [
+        { id: 'enrollSectionFilter', colIndex: 2 },
+        { id: 'enrollSubjectFilter', colIndex: 3 },
+        { id: 'enrollTeacherFilter', colIndex: 5 }
+    ]
+});
 </script>

@@ -91,7 +91,7 @@ include __DIR__ . '/../includes/header.php';
                         <option>Networking</option>
                         <option>General</option>
                     </select>
-                    <button type="button" class="btn btn-outline btn-sm" id="resetQuizFiltersBtn" style="display:none;" onclick="resetQuizFilters()">
+                    <button type="button" class="btn btn-outline btn-sm" id="resetQuizFiltersBtn" style="display:none;">
                         <i class="bi bi-x-circle"></i> Reset
                     </button>
                 </div>
@@ -193,54 +193,23 @@ include __DIR__ . '/../includes/header.php';
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 <script src="<?= BASE_URL ?>/assets/js/quiz_take.js?v=<?= @filemtime(__DIR__ . '/../assets/js/quiz_take.js') ?: 1 ?>"></script>
 <script>
-function applyQuizFilters() {
-    const q    = (document.getElementById('quizSearch')?.value || '').trim().toLowerCase();
-    const subj = document.getElementById('subjectFilter')?.value || '';
-    const cat  = (document.getElementById('categoryFilter')?.value || '').toLowerCase();
-    const rows = document.querySelectorAll('#quizTableBody tr.quiz-row');
-    let visible = 0;
-
-    rows.forEach(row => {
-        const matchSubj = !subj || row.dataset.subjectId === subj;
-        const matchCat  = !cat  || row.dataset.category === cat;
-        const matchText = !q    || (row.dataset.search || '').includes(q);
-        const show = matchSubj && matchCat && matchText;
-        row.style.display = show ? '' : 'none';
-        if (show) visible++;
+document.addEventListener('DOMContentLoaded', () => {
+    const ctrl = initTableControls({
+        tbodyId: 'quizTableBody',
+        searchId: 'quizSearch',
+        countId: 'quizCountBadge',
+        resetId: 'resetQuizFiltersBtn',
+        perPage: 10,
+        filters: [
+            { id: 'subjectFilter', attr: 'subject-id', exact: true },
+            { id: 'categoryFilter', attr: 'category', exact: true }
+        ]
     });
-
-    const badge = document.getElementById('quizCountBadge');
-    if (badge) badge.textContent = visible;
-
-    const resetBtn = document.getElementById('resetQuizFiltersBtn');
-    const hasFilter = Boolean(q || subj || cat);
-    if (resetBtn) resetBtn.style.display = hasFilter ? '' : 'none';
-
-    const emptyRow = document.getElementById('noQuizzesRow');
-    const emptyMsg = document.getElementById('noQuizzesMsg');
-    if (emptyRow) {
-        emptyRow.style.display = visible === 0 ? '' : 'none';
-        if (emptyMsg) {
-            emptyMsg.textContent = hasFilter ? 'No quizzes match your current filters.' : 'No quizzes available.';
+    document.getElementById('resetQuizFiltersBtn')?.addEventListener('click', () => {
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, '', '<?= BASE_URL ?>/student/quizzes.php');
         }
-    }
-}
-
-function resetQuizFilters() {
-    const s = document.getElementById('quizSearch');
-    const sub = document.getElementById('subjectFilter');
-    const c = document.getElementById('categoryFilter');
-    if (s) s.value = '';
-    if (sub) sub.value = '';
-    if (c) c.value = '';
-    if (window.history && window.history.replaceState) {
-        window.history.replaceState({}, '', '<?= BASE_URL ?>/student/quizzes.php');
-    }
-    applyQuizFilters();
-}
-
-document.getElementById('quizSearch')?.addEventListener('input', applyQuizFilters);
-document.getElementById('subjectFilter')?.addEventListener('change', applyQuizFilters);
-document.getElementById('categoryFilter')?.addEventListener('change', applyQuizFilters);
-document.addEventListener('DOMContentLoaded', applyQuizFilters);
+        if (ctrl) ctrl.refresh();
+    });
+});
 </script>

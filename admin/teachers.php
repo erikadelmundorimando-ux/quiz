@@ -246,12 +246,11 @@ include __DIR__ . '/../includes/header.php';
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 
 <script>
-// Live search
-document.getElementById('teacherSearch').addEventListener('input', function() {
-    var q = this.value.toLowerCase();
-    document.querySelectorAll('#teacherTableBody tr').forEach(function(row) {
-        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
-    });
+// Live search + pagination
+initTableControls({
+    tbodyId: 'teacherTableBody',
+    searchId: 'teacherSearch',
+    perPage: 10
 });
 
 // Delete teacher with confirmation

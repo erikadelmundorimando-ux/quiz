@@ -44,11 +44,19 @@ include __DIR__ . '/../includes/header.php';
     <div class="page-content">
         <?php render_semester_filter_bar(); ?>
         <div class="card-box">
-            <div class="card-box-header">
-                <span class="card-box-title">My Quiz History</span>
-                <div class="search-bar">
-                    <i class="bi bi-search"></i>
-                    <input type="text" id="resultSearch" placeholder="Search...">
+            <div class="card-box-header flex-wrap gap-2">
+                <span class="card-box-title">My Quiz History (<span id="sResultCount"><?= count($results) ?></span>)</span>
+                <div class="d-flex gap-2 flex-wrap align-items-center">
+                    <select id="sResultStatusFilter" class="form-select form-select-sm" style="width:auto;">
+                        <option value="">All Status</option>
+                        <option value="Passed">Passed</option>
+                        <option value="Failed">Failed</option>
+                    </select>
+                    <div class="search-bar">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="resultSearch" placeholder="Search...">
+                    </div>
+                    <button type="button" id="sResultResetFilter" class="btn btn-outline btn-sm" style="display:none;"><i class="bi bi-x-circle"></i> Reset</button>
                 </div>
             </div>
             <div class="table-responsive">
@@ -96,4 +104,15 @@ include __DIR__ . '/../includes/header.php';
 </div>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
 <script src="<?= BASE_URL ?>/assets/js/quiz_take.js?v=<?= @filemtime(__DIR__ . '/../assets/js/quiz_take.js') ?: 1 ?>"></script>
-<script>initSearch('resultSearch','resultTableBody');</script>
+<script>
+initTableControls({
+    tbodyId: 'resultTableBody',
+    searchId: 'resultSearch',
+    countId: 'sResultCount',
+    resetId: 'sResultResetFilter',
+    perPage: 10,
+    filters: [
+        { id: 'sResultStatusFilter', colIndex: 5 }
+    ]
+});
+</script>
