@@ -6,10 +6,12 @@ require_teacher();
 // List only students enrolled in this teacher's classes.
 $uid = intval($_SESSION['user_id']);
 $res = mysqli_query($conn, "
-    SELECT DISTINCT u.id, u.full_name, u.email, u.username,
+    SELECT DISTINCT u.id, u.full_name, u.email, u.username, u.student_number,
+        COALESCE(CONCAT_WS(' · ', NULLIF(sec.program,''), NULLIF(sec.year_level,''), NULLIF(sec.section_code,'')), u.section) AS section_label,
         (SELECT COUNT(*) FROM results r JOIN quizzes q ON q.id = r.quiz_id WHERE r.student_id = u.id AND q.teacher_id = $uid) AS quiz_count,
         (SELECT COUNT(*) FROM enrollments e2 JOIN subjects s2 ON s2.id = e2.subject_id WHERE e2.student_id = u.id AND s2.teacher_id = $uid) AS my_subject_count
     FROM users u
+    LEFT JOIN sections sec ON sec.id = u.section_id
     JOIN enrollments e ON e.student_id = u.id
     JOIN subjects s ON s.id = e.subject_id AND s.teacher_id = $uid
     WHERE u.role = 'student'
@@ -72,7 +74,7 @@ include __DIR__ . '/../includes/header.php';
                     </a>
                     <div class="search-bar">
                         <i class="bi bi-search"></i>
-                        <input type="text" id="studentSearch" placeholder="Search name or email...">
+                        <input type="text" id="studentSearch" placeholder="Search name, section, or email...">
                     </div>
                 </div>
             </div>
@@ -81,6 +83,7 @@ include __DIR__ . '/../includes/header.php';
                     <thead>
                         <tr>
                             <th>Full Name</th>
+                            <th>Section</th>
                             <th>Email</th>
                             <th>Classes / Instructors</th>
                             <th>Quizzes</th>
@@ -89,7 +92,7 @@ include __DIR__ . '/../includes/header.php';
                     </thead>
                     <tbody id="studentTableBody">
                     <?php if (empty($students)): ?>
-                        <tr><td colspan="5"><div class="empty-state"><i class="bi bi-people"></i><p>No students are enrolled in your classes yet. Open My Classes to manage class rosters.</p></div></td></tr>
+                        <tr><td colspan="6"><div class="empty-state"><i class="bi bi-people"></i><p>No students are enrolled in your classes yet. Open My Classes to manage class rosters.</p></div></td></tr>
                     <?php else: ?>
                         <?php foreach ($students as $s): ?>
                         <tr>
@@ -97,6 +100,16 @@ include __DIR__ . '/../includes/header.php';
                                 <a href="student_report.php?id=<?= (int) $s['id'] ?>" class="text-decoration-none text-dark">
                                     <?= htmlspecialchars($s['full_name']) ?>
                                 </a>
+                                <?php if (!empty($s['student_number'])): ?>
+                                    <div class="text-muted small">#<?= htmlspecialchars($s['student_number']) ?></div>
+                                <?php endif; ?>
+                            </td>
+                            <td class="text-muted-sm">
+                                <?php if (!empty($s['section_label'])): ?>
+                                    <span class="badge-cat"><i class="bi bi-diagram-3 me-1"></i><?= htmlspecialchars($s['section_label']) ?></span>
+                                <?php else: ?>
+                                    <span class="text-muted">—</span>
+                                <?php endif; ?>
                             </td>
                             <td class="text-muted-sm"><?= htmlspecialchars($s['email']) ?></td>
                             <td>

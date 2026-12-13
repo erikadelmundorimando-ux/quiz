@@ -4,6 +4,10 @@ require_once __DIR__ . '/../includes/config.php';
 require_student();
 
 $uid = (int) $_SESSION['user_id'];
+$student_section = get_student_section($uid);
+$student_section_label = !empty($student_section['section_code'])
+    ? trim(implode(' · ', array_filter([$student_section['program'] ?? '', $student_section['year_level'] ?? '', $student_section['section_code'], $student_section['school_year'] ?? ''])))
+    : '';
 $filter_sql = semester_filter_sql('s');
 $sem_filter = $_SESSION['filter_semester'] ?? '';
 $sy_filter  = $_SESSION['filter_school_year'] ?? '';
@@ -67,6 +71,13 @@ include __DIR__ . '/../includes/header.php';
             <div>
                 <h2>Welcome, <?= htmlspecialchars($_SESSION['full_name']) ?></h2>
                 <p>See your classes, available quizzes, and quiz results.</p>
+                <?php if ($student_section_label !== ''): ?>
+                <div class="mt-2">
+                    <span class="badge bg-white text-primary px-3 py-2 rounded-pill fw-600">
+                        <i class="bi bi-diagram-3 me-1"></i> Section: <?= htmlspecialchars($student_section_label) ?>
+                    </span>
+                </div>
+                <?php endif; ?>
             </div>
                 <a href="<?= BASE_URL ?>/student/quizzes.php" class="btn-primary" style="background:#fff;color:var(--primary)">
                 <i class="bi bi-play-fill"></i> Take a Quiz

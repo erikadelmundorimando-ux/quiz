@@ -6,8 +6,10 @@ $uid = (int) $_SESSION['user_id'];
 $filter_sql = semester_filter_sql('s');
 
 $subj_res = mysqli_query($conn, "
-    SELECT id, subject_code, subject_name, semester, school_year, quiz_score_policy, grade_scale
+    SELECT s.id, s.subject_code, s.subject_name, s.semester, s.school_year, s.quiz_score_policy, s.grade_scale,
+           sec.section_code
     FROM subjects s
+    LEFT JOIN sections sec ON sec.id = s.section_id
     WHERE s.teacher_id = $uid $filter_sql
     ORDER BY s.school_year DESC, s.semester DESC, s.subject_name ASC
 ");
@@ -76,7 +78,7 @@ include __DIR__ . '/../includes/header.php';
                         <?php else: ?>
                             <?php foreach ($subjects as $s): ?>
                             <option value="<?= $s['id'] ?>" <?= $selected_subject_id == $s['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($s['subject_code'] . ' - ' . $s['subject_name']) ?>
+                                <?= htmlspecialchars($s['subject_code'] . ' - ' . $s['subject_name'] . (!empty($s['section_code']) ? ' (' . $s['section_code'] . ')' : '')) ?>
                             </option>
                             <?php endforeach; ?>
                         <?php endif; ?>
@@ -135,7 +137,12 @@ include __DIR__ . '/../includes/header.php';
                                         <?= htmlspecialchars($g['full_name']) ?>
                                     </a>
                                     <div class="text-muted small">
-                                        <?php if (!empty($g['student_number'])): ?>#<?= htmlspecialchars($g['student_number']) ?><?php endif; ?>
+                                        <?php
+                                            $meta = [];
+                                            if (!empty($g['student_number'])) $meta[] = '#' . $g['student_number'];
+                                            if (!empty($g['section'])) $meta[] = $g['section'];
+                                            echo htmlspecialchars(implode(' · ', $meta));
+                                        ?>
                                     </div>
                                 </td>
                                 <?php foreach ($activities as $act_key => $act): ?>

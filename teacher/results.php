@@ -39,9 +39,12 @@ while ($row = mysqli_fetch_assoc($qr_res)) {
 
 // ── All Individual Quiz Results ──
 $qres_res = mysqli_query($conn, "
-    SELECT r.*, u.full_name AS student_name, q.title AS quiz_title, q.category
+    SELECT r.*, u.full_name AS student_name,
+           COALESCE(sec.section_code, u.section) AS student_section,
+           q.title AS quiz_title, q.category
     FROM results r
     JOIN users   u ON u.id = r.student_id
+    LEFT JOIN sections sec ON sec.id = u.section_id
     JOIN quizzes q ON q.id = r.quiz_id
     WHERE q.teacher_id = $uid
     ORDER BY r.submitted_at DESC
@@ -170,11 +173,11 @@ include __DIR__ . '/../includes/header.php';
             <div class="table-responsive">
                 <table class="table-custom">
                     <thead>
-                        <tr><th>Student</th><th>Quiz</th><th>Category</th><th>Score</th><th>Status</th><th>Date</th></tr>
+                        <tr><th>Student</th><th>Section</th><th>Quiz</th><th>Category</th><th>Score</th><th>Status</th><th>Date</th></tr>
                     </thead>
                     <tbody id="quizResultBody">
                     <?php if (empty($quiz_results)): ?>
-                        <tr><td colspan="6"><div class="empty-state"><i class="bi bi-bar-chart"></i><p>No quiz results yet.</p></div></td></tr>
+                        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-bar-chart"></i><p>No quiz results yet.</p></div></td></tr>
                     <?php else: ?>
                         <?php foreach ($quiz_results as $r):
                             $pct    = getPct($r['score'], $r['total_questions']);
@@ -186,6 +189,7 @@ include __DIR__ . '/../includes/header.php';
                                     <?= htmlspecialchars($r['student_name']) ?>
                                 </a>
                             </td>
+                            <td class="text-muted-sm"><?= !empty($r['student_section']) ? htmlspecialchars($r['student_section']) : '—' ?></td>
                             <td><?= htmlspecialchars($r['quiz_title']) ?></td>
                             <td><span class="badge-cat"><?= htmlspecialchars($r['category']) ?></span></td>
                             <td><b><?= $r['score'] ?></b>/<?= $r['total_questions'] ?> <span class="text-muted-sm">(<?= $pct ?>%)</span></td>

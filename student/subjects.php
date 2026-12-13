@@ -4,14 +4,20 @@ require_once __DIR__ . '/../includes/config.php';
 require_student();
 
 $uid = (int) $_SESSION['user_id'];
+$student_section = get_student_section($uid);
+$student_section_label = !empty($student_section['section_code'])
+    ? trim(implode(' · ', array_filter([$student_section['program'] ?? '', $student_section['year_level'] ?? '', $student_section['section_code'], $student_section['school_year'] ?? ''])))
+    : '';
 
-// Get all enrolled subjects + active quiz counts
+// Get all enrolled subjects + active quiz counts + section info
 $res = mysqli_query($conn, "
     SELECT s.*, u.full_name AS teacher_name,
+           sec.section_code, sec.program, sec.year_level,
            (SELECT COUNT(*) FROM quizzes q WHERE q.subject_id = s.id AND q.is_active = 1) AS active_quizzes
     FROM subjects s
     JOIN enrollments e ON e.subject_id = s.id
     JOIN users u ON u.id = s.teacher_id
+    LEFT JOIN sections sec ON sec.id = s.section_id
     WHERE e.student_id = $uid" . semester_filter_sql('s') . "
     ORDER BY s.school_year DESC, s.semester DESC, s.subject_name ASC
 ");
@@ -43,9 +49,16 @@ include __DIR__ . '/../includes/header.php';
 
     <div class="page-content">
         <?php render_semester_filter_bar(); ?>
-        <div class="mb-4">
-            <h2>Enrolled Subjects</h2>
-            <p class="text-muted">Select a class to view its quizzes and teacher.</p>
+        <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h2 class="mb-1">Enrolled Subjects</h2>
+                <p class="text-muted mb-0">Select a class to view its quizzes and teacher.</p>
+            </div>
+            <?php if ($student_section_label !== ''): ?>
+            <span class="badge-cat px-3 py-2" style="font-size:13px;">
+                <i class="bi bi-diagram-3 me-1"></i> My Section: <?= htmlspecialchars($student_section_label) ?>
+            </span>
+            <?php endif; ?>
         </div>
 
         <div class="row g-4">
@@ -64,7 +77,12 @@ include __DIR__ . '/../includes/header.php';
                         </div>
                         <div class="p-3 flex-grow-1">
                             <h4 class="mb-1 text-primary"><?= htmlspecialchars($s['subject_name']) ?></h4>
-                            <p class="text-muted small mb-3"><?= htmlspecialchars($s['semester']) ?> | <?= htmlspecialchars($s['school_year']) ?></p>
+                            <p class="text-muted small mb-3">
+                                <?= htmlspecialchars($s['semester']) ?> | <?= htmlspecialchars($s['school_year']) ?>
+                                <?php if (!empty($s['section_code'])): ?>
+                                    <br><span class="text-primary fw-600"><i class="bi bi-diagram-3 me-1"></i><?= htmlspecialchars(trim(implode(' · ', array_filter([$s['program'] ?? '', $s['year_level'] ?? '', $s['section_code']])))) ?></span>
+                                <?php endif; ?>
+                            </p>
                             
                             <div class="d-flex align-items-center mt-3">
                                 <div class="user-avatar shadow-sm me-2" style="width: 30px; height: 30px; font-size: 12px;">

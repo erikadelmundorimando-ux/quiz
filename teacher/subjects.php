@@ -6,8 +6,11 @@ require_teacher();
 $uid = (int) $_SESSION['user_id'];
 $filter_sql = semester_filter_sql('s');
 $res = mysqli_query($conn, "
-    SELECT s.*, (SELECT COUNT(*) FROM enrollments e WHERE e.subject_id = s.id) AS student_count
+    SELECT s.*,
+           sec.section_code, sec.program, sec.year_level,
+           (SELECT COUNT(*) FROM enrollments e WHERE e.subject_id = s.id) AS student_count
     FROM subjects s
+    LEFT JOIN sections sec ON sec.id = s.section_id
     WHERE s.teacher_id = $uid $filter_sql
     ORDER BY s.school_year DESC, s.semester DESC, s.subject_name ASC
 ");
@@ -69,7 +72,12 @@ include __DIR__ . '/../includes/header.php';
                         </div>
                         <div class="p-3 flex-grow-1">
                             <h4 class="mb-1"><?= htmlspecialchars($s['subject_name']) ?></h4>
-                            <p class="text-muted small mb-2"><?= htmlspecialchars($s['semester']) ?> | <?= htmlspecialchars($s['school_year']) ?></p>
+                            <p class="text-muted small mb-2">
+                                <?= htmlspecialchars($s['semester']) ?> | <?= htmlspecialchars($s['school_year']) ?>
+                                <?php if (!empty($s['section_code'])): ?>
+                                    <br><span class="text-primary fw-600"><i class="bi bi-diagram-3 me-1"></i><?= htmlspecialchars(trim(implode(' · ', array_filter([$s['program'] ?? '', $s['year_level'] ?? '', $s['section_code']])))) ?></span>
+                                <?php endif; ?>
+                            </p>
                             <p class="small mb-3">
                                 <span class="badge-cat">Quizzes <?= round((float)($s['quiz_category_weight'] ?? DEFAULT_QUIZ_CATEGORY_WEIGHT), 0) ?>%</span>
                                 <br class="d-md-none">
