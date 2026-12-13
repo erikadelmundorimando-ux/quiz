@@ -365,32 +365,18 @@ function student_enrollments_by_ids(array $student_ids) {
     return $map;
 }
 
-/** Students a teacher may add to a class list (own advisees + anyone in their classes). Admins see all. */
+/** All existing registered students available to search & enroll into a class list (account creation remains Admin-only). */
 function list_students_for_enrollment($teacher_id = null) {
-    if (is_admin()) {
-        return db_fetch_all(
-            'SELECT id, full_name, username, email, student_number, section FROM users WHERE role = \'student\' ORDER BY full_name ASC'
-        );
-    }
-    $teacher_id = (int) $teacher_id;
-    if ($teacher_id <= 0) {
+    if (!is_admin() && !is_teacher()) {
         return [];
     }
     return db_fetch_all(
-        'SELECT DISTINCT u.id, u.full_name, u.username, u.email, u.student_number, u.section
+        'SELECT u.id, u.full_name, u.username, u.email, u.student_number,
+                COALESCE(sec.section_code, u.section) AS section
          FROM users u
+         LEFT JOIN sections sec ON sec.id = u.section_id
          WHERE u.role = \'student\'
-           AND (
-             u.teacher_id = ?
-             OR u.id IN (
-               SELECT e.student_id FROM enrollments e
-               JOIN subjects s ON s.id = e.subject_id AND s.teacher_id = ?
-             )
-           )
-         ORDER BY u.full_name ASC',
-        'ii',
-        $teacher_id,
-        $teacher_id
+         ORDER BY u.full_name ASC'
     );
 }
 

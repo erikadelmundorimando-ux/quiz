@@ -35,7 +35,7 @@
                             <span class="badge-cat">This class</span> <span class="badge-enroll-other">Other class</span></p>
                         <div class="row g-2 mb-3">
                             <div class="col-md-8">
-                                <input type="text" id="enrollStudentSearch" class="form-control" placeholder="Search name, ID, username, email..." onkeyup="filterEnrollStudents()">
+                                <input type="text" id="enrollStudentSearch" class="form-control" placeholder="Search name, ID, section, username..." onkeyup="filterEnrollStudents()">
                             </div>
                             <div class="col-md-4">
                                 <select id="quickAddStudent" class="form-select" onchange="quickEnrollStudent(this)">

@@ -102,7 +102,8 @@ function populateQuickAdd(students, enrolled) {
         if (isStudentEnrolled(s.id, enrolled)) return;
         const opt = document.createElement('option');
         opt.value = s.id;
-        opt.textContent = s.full_name + (s.student_number ? ` (${s.student_number})` : '');
+        const quickMeta = [s.student_number, s.section].filter(Boolean).join(' · ');
+        opt.textContent = s.full_name + (quickMeta ? ` (${quickMeta})` : '');
         sel.appendChild(opt);
     });
 }
