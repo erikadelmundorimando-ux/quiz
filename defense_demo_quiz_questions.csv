@@ -1,0 +1,6 @@
+Question,Option 1,Option 2,Option 3,Option 4,CorrectIndex
+What is the main role of an event listener in event-driven programming?,To wait for and respond to a specific event when it occurs,To compile source code into binary,To encrypt database passwords,To format CSS stylesheets,1
+Which design pattern allows one event to notify multiple independent handler functions?,Singleton pattern,Observer / Publisher-Subscriber pattern,Factory pattern,Decorator pattern,2
+Which JavaScript method registers an event handler without overwriting existing handlers?,setClick(),bindEvent(),addEventListener(),attachListener(),3
+What does a delegate or callback function represent in an event-driven system?,A static HTML tag,A database primary key,A CSS grid rule,A function reference executed when an event fires,4
+Why is loose coupling beneficial in event-driven architecture?,Publishers do not need to know the internal details of subscribers,All code must live in one file,Database tables no longer need keys,Programs run without any memory,1
