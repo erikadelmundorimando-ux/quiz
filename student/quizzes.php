@@ -83,13 +83,18 @@ include __DIR__ . '/../includes/header.php';
                         </option>
                         <?php endforeach; ?>
                     </select>
+                    <?php
+                        $stuQuizCategories = array_values(array_unique(array_filter(array_map(
+                            fn($r) => trim((string) ($r['category'] ?? '')),
+                            $quizzes
+                        ))));
+                        sort($stuQuizCategories);
+                    ?>
                     <select class="form-select form-select-sm" id="categoryFilter" style="width:auto;">
                         <option value="">All Categories</option>
-                        <option>Programming</option>
-                        <option>Web Development</option>
-                        <option>Database</option>
-                        <option>Networking</option>
-                        <option>General</option>
+                        <?php foreach ($stuQuizCategories as $qc): ?>
+                        <option value="<?= htmlspecialchars($qc, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($qc) ?></option>
+                        <?php endforeach; ?>
                     </select>
                     <button type="button" class="btn btn-outline btn-sm" id="resetQuizFiltersBtn" style="display:none;">
                         <i class="bi bi-x-circle"></i> Reset

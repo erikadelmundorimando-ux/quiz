@@ -19,6 +19,7 @@ function openCreateModal() {
     if (aiTopic) aiTopic.value = '';
     aiQuizSuggestions = [];
     questionCount = 0;
+    updateAllSectionsOption();
     addQuestion();
     bootstrap.Modal.getOrCreateInstance(document.getElementById('quizModal')).show();
 }
@@ -140,6 +141,7 @@ function editQuiz(id) {
     if (form) form.reset();
     document.getElementById('quiz_id').value = 0;
     document.getElementById('modalTitleText').textContent = 'Edit Quiz';
+    updateAllSectionsOption();
     document.getElementById('questionsContainer').innerHTML = '<div class="text-center py-4"><span class="spinner-border text-primary"></span></div>';
     resetAiPanel();
     questionCount = 0;
@@ -159,6 +161,7 @@ function editQuiz(id) {
         }
         const q = data.quiz;
         document.getElementById('quiz_id').value = q.id;
+        updateAllSectionsOption();
         document.getElementById('quizTitle').value = q.title;
         document.getElementById('quizSubject').value = q.subject_id || '';
         document.getElementById('quizCategory').value = q.category;
@@ -329,10 +332,46 @@ function inferCategoryFromSubjectText(text) {
     return 'General';
 }
 
+function updateAllSectionsOption() {
+    const wrap = document.getElementById('applyAllSectionsWrap');
+    const cb   = document.getElementById('applyAllSections');
+    const lbl  = document.getElementById('applyAllSectionsLabel');
+    const subj = document.getElementById('quizSubject');
+    const qid  = Number(document.getElementById('quiz_id')?.value || 0);
+    if (!wrap || !cb || !subj) return;
+
+    const isEditing = qid > 0 || document.getElementById('modalTitleText')?.textContent === 'Edit Quiz';
+    const opt = subj.options[subj.selectedIndex];
+    const key = opt?.dataset?.subjectKey || '';
+    const code = opt?.dataset?.subjectCode || '';
+    if (isEditing || !subj.value || !key) {
+        wrap.classList.add('d-none');
+        cb.checked = false;
+        return;
+    }
+
+    const siblings = Array.from(subj.options).filter(o =>
+        o.value && o.value !== subj.value && o.dataset.subjectKey === key
+    );
+    if (siblings.length === 0) {
+        wrap.classList.add('d-none');
+        cb.checked = false;
+        return;
+    }
+
+    const secNames = siblings.map(o => o.dataset.section || o.text).filter(Boolean);
+    wrap.classList.remove('d-none');
+    if (lbl) {
+        lbl.textContent = `Also create for my other ${code} section${siblings.length > 1 ? 's' : ''}: ${secNames.join(', ')}`;
+    }
+}
+
 function syncCategoryFromSubject() {
+    updateAllSectionsOption();
     const subjEl = document.getElementById('quizSubject');
     const catEl  = document.getElementById('quizCategory');
     if (!subjEl || !catEl || !subjEl.value) return;
+    if (catEl.value.trim() !== '') return;
     const label = subjEl.options[subjEl.selectedIndex]?.text || '';
     if (label) {
         catEl.value = inferCategoryFromSubjectText(label);

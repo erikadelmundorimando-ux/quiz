@@ -72,13 +72,18 @@ include __DIR__ . '/../includes/header.php';
                         <option value="<?= htmlspecialchars($cl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($cl) ?></option>
                         <?php endforeach; ?>
                     </select>
+                    <?php
+                        $quizCategories = array_values(array_unique(array_filter(array_map(
+                            fn($r) => trim((string) ($r['category'] ?? '')),
+                            $quizzes
+                        ))));
+                        sort($quizCategories);
+                    ?>
                     <select class="form-select form-select-sm" id="categoryFilter" style="width:auto;">
                         <option value="">All Categories</option>
-                        <option>Programming</option>
-                        <option>Web Development</option>
-                        <option>Database</option>
-                        <option>Networking</option>
-                        <option>General</option>
+                        <?php foreach ($quizCategories as $qc): ?>
+                        <option value="<?= htmlspecialchars($qc, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($qc) ?></option>
+                        <?php endforeach; ?>
                     </select>
                     <select class="form-select form-select-sm" id="quizStatusFilter" style="width:auto;">
                         <option value="">All Status</option>

@@ -8,6 +8,8 @@ $teacher_id = (int) $_SESSION['user_id'];
 // ── Save Quiz (Create or Update) ──
 if ($action === 'save') {
     $id               = (int) ($_POST['id'] ?? 0);
+    $isNewQuiz        = ($id === 0);
+    $applyAllSections = !empty($_POST['apply_all_sections']);
     $title            = clean($_POST['title'] ?? '');
     $category         = clean($_POST['category'] ?? '');
     $time_limit       = max(1, (int) ($_POST['time_limit'] ?? 15));
@@ -221,8 +223,87 @@ if ($action === 'save') {
             ]);
         }
 
+        $createdSections = [];
+        if ($isNewQuiz && $applyAllSections) {
+            $primarySub = db_fetch_one(
+                'SELECT s.subject_code, s.semester, s.school_year, sec.section_code
+                 FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id
+                 WHERE s.id = ? AND s.teacher_id = ? LIMIT 1',
+                'ii',
+                $subject_id,
+                $teacher_id
+            );
+            if ($primarySub) {
+                if (!empty($primarySub['section_code'])) {
+                    $createdSections[] = $primarySub['section_code'];
+                }
+                $siblings = db_fetch_all(
+                    'SELECT s.id, sec.section_code
+                     FROM subjects s LEFT JOIN sections sec ON sec.id = s.section_id
+                     WHERE s.teacher_id = ?
+                       AND s.id <> ?
+                       AND s.subject_code = ?
+                       AND COALESCE(s.semester, \'\') = COALESCE(?, \'\')
+                       AND COALESCE(s.school_year, \'\') = COALESCE(?, \'\')',
+                    'iisss',
+                    $teacher_id,
+                    $subject_id,
+                    (string) $primarySub['subject_code'],
+                    (string) ($primarySub['semester'] ?? ''),
+                    (string) ($primarySub['school_year'] ?? '')
+                );
+                foreach ($siblings as $sib) {
+                    $sibIns = db_execute(
+                        'INSERT INTO quizzes (teacher_id, subject_id, title, category, time_limit, attempts_allowed, description) VALUES (?,?,?,?,?,?,?)',
+                        'iissiis',
+                        $teacher_id,
+                        (int) $sib['id'],
+                        $title,
+                        $category,
+                        $time_limit,
+                        $attempts_allowed,
+                        $description
+                    );
+                    $sibQuizId = (int) ($sibIns['insert_id'] ?? 0);
+                    if ($sibQuizId <= 0) {
+                        throw new Exception('Could not copy quiz to sibling section.');
+                    }
+                    foreach ($valid_questions as $q) {
+                        $qRes = db_execute(
+                            'INSERT INTO questions (quiz_id, question_text, question_order) VALUES (?,?,?)',
+                            'isi',
+                            $sibQuizId,
+                            $q['text'],
+                            $q['order']
+                        );
+                        $sibQId = (int) ($qRes['insert_id'] ?? 0);
+                        $hasCorrect = false;
+                        foreach ($q['options'] as $opt) {
+                            if ($opt['idx'] === $q['correct']) { $hasCorrect = true; break; }
+                        }
+                        foreach ($q['options'] as $pos => $opt) {
+                            $isCorrect = $hasCorrect ? ($opt['idx'] === $q['correct'] ? 1 : 0) : ($pos === 0 ? 1 : 0);
+                            db_execute(
+                                'INSERT INTO options (question_id, option_text, is_correct) VALUES (?,?,?)',
+                                'isi',
+                                $sibQId,
+                                $opt['text'],
+                                $isCorrect
+                            );
+                        }
+                    }
+                    if (!empty($sib['section_code'])) {
+                        $createdSections[] = $sib['section_code'];
+                    }
+                }
+            }
+        }
+
         mysqli_commit($conn);
-        jsonResponse(['success' => true, 'message' => 'Quiz saved successfully!', 'quiz_id' => $id]);
+        $msg = count($createdSections) > 1
+            ? 'Quiz created for ' . count($createdSections) . ' sections (' . implode(', ', $createdSections) . ')!'
+            : 'Quiz saved successfully!';
+        jsonResponse(['success' => true, 'message' => $msg, 'quiz_id' => $id]);
     } catch (Exception $e) {
         mysqli_rollback($conn);
         jsonResponse(['success' => false, 'message' => 'Could not save quiz. Please try again.']);

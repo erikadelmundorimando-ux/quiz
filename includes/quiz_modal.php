@@ -34,21 +34,27 @@ while($s_row = mysqli_fetch_assoc($subj_res)){
               <label class="form-label">Subject *</label>
               <select class="form-select" id="quizSubject" name="subject_id" required>
                 <option value="">Select Subject...</option>
-                <?php foreach($teacher_subjects as $s): ?>
-                <option value="<?= $s['id'] ?>"><?= htmlspecialchars($s['subject_code'] . ' - ' . $s['subject_name'] . (!empty($s['section_code']) ? ' (' . $s['section_code'] . ')' : '')) ?></option>
+                <?php foreach($teacher_subjects as $s):
+                  $sKey = strtoupper(trim((string) $s['subject_code'])) . '|' . (string) ($s['semester'] ?? '') . '|' . (string) ($s['school_year'] ?? '');
+                ?>
+                <option value="<?= (int) $s['id'] ?>"
+                        data-subject-key="<?= htmlspecialchars($sKey, ENT_QUOTES, 'UTF-8') ?>"
+                        data-subject-code="<?= htmlspecialchars((string) $s['subject_code'], ENT_QUOTES, 'UTF-8') ?>"
+                        data-section="<?= htmlspecialchars((string) ($s['section_code'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                  <?= htmlspecialchars($s['subject_code'] . ' - ' . $s['subject_name'] . (!empty($s['section_code']) ? ' (' . $s['section_code'] . ')' : '')) ?>
+                </option>
                 <?php endforeach; ?>
               </select>
+              <div class="form-check mt-2 d-none" id="applyAllSectionsWrap">
+                <input class="form-check-input" type="checkbox" id="applyAllSections" name="apply_all_sections" value="1">
+                <label class="form-check-label small text-primary fw-600" for="applyAllSections" id="applyAllSectionsLabel">
+                  Also create for all my other sections of this subject
+                </label>
+              </div>
             </div>
             <div class="col-md-6">
               <label class="form-label">Category *</label>
-              <select class="form-select" id="quizCategory" name="category" required>
-                <option value="">Select...</option>
-                <option>Programming</option>
-                <option>Web Development</option>
-                <option>Database</option>
-                <option>Networking</option>
-                <option>General</option>
-              </select>
+              <input type="text" class="form-control" id="quizCategory" name="category" placeholder="e.g. Midterm, Chapter 1, Programming..." maxlength="80" required>
             </div>
             <div class="col-md-3">
               <label class="form-label">Time (min)</label>
