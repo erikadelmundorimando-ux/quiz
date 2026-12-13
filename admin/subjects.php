@@ -119,8 +119,8 @@ include __DIR__ . '/../includes/header.php';
                             <td><?= htmlspecialchars($s['teacher_name']) ?></td>
                             <td><?= (int) $s['student_count'] ?></td>
                             <td>
-                                <button class="btn-icon view me-1" title="Edit" onclick='editSubject(<?= json_encode($s, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'><i class="bi bi-pencil"></i></button>
-                                <button class="btn-icon view me-1" title="Enroll students" onclick='openEnrollmentModal(<?= (int) $s['id'] ?>, <?= json_encode($s['subject_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'><i class="bi bi-people"></i></button>
+                                <button class="btn-icon view me-1" title="Edit" onclick='editSubject(<?= json_encode($s, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'><i class="bi bi-pencil"></i></button>
+                                <button class="btn-icon view me-1" title="Enroll students" onclick='openEnrollmentModal(<?= (int) $s['id'] ?>, <?= json_encode($s['subject_name'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'><i class="bi bi-people"></i></button>
                                 <button class="btn-icon del" title="Delete" onclick="deleteSubject(<?= $s['id'] ?>)"><i class="bi bi-trash3"></i></button>
                             </td>
                         </tr>

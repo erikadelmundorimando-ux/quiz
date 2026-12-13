@@ -26,7 +26,8 @@ if ($action === 'save') {
     }
     $adviser = $adviser_id > 0 ? $adviser_id : null;
     if ($id > 0) {
-        if (!db_fetch_one('SELECT id FROM sections WHERE id=?', 'i', $id)) {
+        $existing = db_fetch_one('SELECT id, school_year FROM sections WHERE id=?', 'i', $id);
+        if (!$existing) {
             jsonResponse(['success' => false, 'message' => 'Section not found.']);
         }
         db_execute(
@@ -35,9 +36,11 @@ if ($action === 'save') {
         );
         db_execute('UPDATE subjects SET school_year=? WHERE section_id=?', 'si', $school_year, $id);
         db_execute('UPDATE users SET section=? WHERE section_id=? AND role=\'student\'', 'si', $code, $id);
-        $students = db_fetch_all('SELECT id FROM users WHERE role=\'student\' AND section_id=?', 'i', $id);
-        foreach ($students as $student) {
-            sync_student_section_enrollments((int) $student['id'], $id);
+        if ((string) ($existing['school_year'] ?? '') !== $school_year) {
+            $students = db_fetch_all('SELECT id FROM users WHERE role=\'student\' AND section_id=?', 'i', $id);
+            foreach ($students as $student) {
+                sync_student_section_enrollments((int) $student['id'], $id);
+            }
         }
     } else {
         $r = db_execute(

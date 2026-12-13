@@ -127,7 +127,7 @@ include __DIR__ . '/../includes/header.php';
                             <td class="text-muted-sm"><?= date('M j, Y', strtotime($q['created_at'])) ?></td>
                             <td>
                                 <button class="btn-icon edit me-1" onclick="editQuiz(<?= $q['id'] ?>)" title="Edit"><i class="bi bi-pencil"></i></button>
-                                <button class="btn-icon del"       onclick='deleteQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)' title="Delete"><i class="bi bi-trash"></i></button>
+                                <button class="btn-icon del"       onclick='deleteQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)' title="Delete"><i class="bi bi-trash"></i></button>
                             </td>
                         </tr>
                         <?php endforeach; ?>

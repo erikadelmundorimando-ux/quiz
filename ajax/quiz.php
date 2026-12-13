@@ -26,7 +26,7 @@ if ($action === 'save') {
     $valid_questions = [];
     $seq = 0;
     foreach ($questions as $q) {
-        $qText = clean($q['text'] ?? '');
+        $qText = trim((string) ($q['text'] ?? ''));
         if (!$qText) {
             continue;
         }
@@ -34,7 +34,7 @@ if ($action === 'save') {
         $optIds = is_array($q['option_ids'] ?? null) ? $q['option_ids'] : [];
         $nonEmptyOpts = [];
         foreach ($opts as $i => $optText) {
-            $cleanedOpt = clean($optText);
+            $cleanedOpt = trim((string) $optText);
             if ($cleanedOpt === '') {
                 continue;
             }

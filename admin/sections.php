@@ -34,7 +34,7 @@ include __DIR__ . '/../includes/header.php';
                     <h2 class="mb-1"><?= htmlspecialchars($selected_section['section_code']) ?></h2>
                     <div class="text-muted-sm"><?= htmlspecialchars((string) ($selected_section['program'] ?? 'Program not set')) ?> · <?= htmlspecialchars((string) ($selected_section['year_level'] ?? 'Year not set')) ?> · <?= htmlspecialchars((string) ($selected_section['school_year'] ?? '')) ?></div>
                 </div>
-                <button class="btn btn-primary btn-sm" onclick='openSection(<?= json_encode($selected_section, JSON_HEX_APOS|JSON_HEX_QUOT) ?>)'><i class="bi bi-pencil"></i> Edit Section</button>
+                <button class="btn btn-primary btn-sm" onclick='openSection(<?= json_encode($selected_section, JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_HEX_TAG) ?>)'><i class="bi bi-pencil"></i> Edit Section</button>
             </div>
             <div class="card-box">
                 <div class="card-box-header"><span class="card-box-title">Students in this section</span><span class="text-muted-sm"><?= count($roster) ?> students</span></div>
@@ -88,7 +88,7 @@ include __DIR__ . '/../includes/header.php';
                     <td><a href="<?= BASE_URL ?>/admin/sections.php?section_id=<?= (int)$section['id'] ?>"><?= (int)$section['student_count'] ?> students</a></td>
                     <td><?= (int)$section['class_count'] ?></td>
                     <td><span class="badge <?= $section['is_active']?'bg-success':'bg-secondary' ?>"><?= $section['is_active']?'Active':'Inactive' ?></span></td>
-                    <td><button class="btn-icon view" title="Edit section" onclick='openSection(<?= json_encode($section, JSON_HEX_APOS|JSON_HEX_QUOT) ?>)'><i class="bi bi-pencil"></i></button> <button class="btn-icon del" title="Toggle status" onclick="toggleSection(<?= (int)$section['id'] ?>)"><i class="bi bi-power"></i></button></td>
+                    <td><button class="btn-icon view" title="Edit section" onclick='openSection(<?= json_encode($section, JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_HEX_TAG) ?>)'><i class="bi bi-pencil"></i></button> <button class="btn-icon del" title="Toggle status" onclick="toggleSection(<?= (int)$section['id'] ?>)"><i class="bi bi-power"></i></button></td>
                 </tr><?php endforeach; endif; ?>
                 </tbody>
             </table></div></div>

@@ -130,13 +130,13 @@ include __DIR__ . '/../includes/header.php';
                             </td>
                             <td>
                                 <?php if ($qCount > 0 && $attempts < $allowed): ?>
-                                <button class="btn-primary" onclick='startQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= (int) $q['time_limit'] ?>)'>
+                                <button class="btn-primary" onclick='startQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= (int) $q['time_limit'] ?>)'>
                                     <i class="bi bi-play-fill"></i> <?= $attempts > 0 ? 'Retake' : 'Start' ?>
                                 </button>
                                 <?php elseif ($qCount <= 0): ?>
                                 <span class="text-muted-sm" title="Instructor has not added questions yet">No questions</span>
                                 <?php else: ?>
-                                <button class="btn-outline btn-sm" onclick='startQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= (int) $q['time_limit'] ?>)'>
+                                <button class="btn-outline btn-sm" onclick='startQuiz(<?= (int) $q['id'] ?>, <?= json_encode((string) $q['title'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= (int) $q['time_limit'] ?>)'>
                                     <i class="bi bi-eye"></i> View Attempts
                                 </button>
                                 <?php endif; ?>

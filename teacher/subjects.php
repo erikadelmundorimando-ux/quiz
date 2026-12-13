@@ -112,18 +112,18 @@ include __DIR__ . '/../includes/header.php';
                                 Scoring: <strong><?= ucfirst($s['quiz_score_policy'] ?? 'highest') ?></strong> attempt · <?= htmlspecialchars($scaleLbl) ?>
                             </div>
                         </div>
-                        <div class="p-3 border-top bg-light d-flex gap-2 flex-wrap rounded-bottom">
-                            <button type="button" class="btn btn-primary btn-sm flex-grow-1 btn-manage-class"
+                        <div class="p-3 border-top bg-light d-flex gap-2 align-items-center rounded-bottom">
+                            <button type="button" class="btn btn-primary btn-sm flex-grow-1 btn-manage-class text-nowrap"
                                 data-subject-id="<?= (int) $s['id'] ?>"
                                 data-subject-name="<?= htmlspecialchars($s['subject_name'] . ($secCode ? ' (' . $secCode . ')' : ''), ENT_QUOTES, 'UTF-8') ?>">
                                 <i class="bi bi-people"></i> Class List
                             </button>
-                            <a href="<?= BASE_URL ?>/teacher/gradebook.php?subject_id=<?= (int) $s['id'] ?>" class="btn btn-outline btn-sm">
+                            <a href="<?= BASE_URL ?>/teacher/gradebook.php?subject_id=<?= (int) $s['id'] ?>" class="btn btn-outline btn-sm text-nowrap">
                                 <i class="bi bi-calculator"></i> Gradebook
                             </a>
                             <button type="button" class="btn btn-outline btn-sm btn-class-settings" title="Quiz grading settings"
                                 data-subject="<?= htmlspecialchars(json_encode($s, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
-                                <i class="bi bi-gear"></i> Settings
+                                <i class="bi bi-gear"></i>
                             </button>
                         </div>
                     </div>

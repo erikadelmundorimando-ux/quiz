@@ -102,7 +102,7 @@ include __DIR__ . '/../includes/header.php';
                             <td class="text-muted-sm"><?= htmlspecialchars($s['email']) ?></td>
                             <td>
                                 <?php if ($s['teacher_name']): ?>
-                                    <span class="badge-cat" style="background: rgba(6, 182, 212, 0.08); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.15); padding: 4px 8px; border-radius: 6px; font-weight: 600; font-size: 0.8rem;">
+                                    <span class="badge-cat" style="background: rgba(37, 99, 235, 0.08); color: var(--primary); border: 1px solid rgba(37, 99, 235, 0.18); padding: 4px 8px; border-radius: 6px; font-weight: 600; font-size: 0.8rem;">
                                         <i class="bi bi-mortarboard me-1"></i> <?= htmlspecialchars($s['teacher_name']) ?>
                                     </span>
                                 <?php else: ?>
@@ -110,11 +110,11 @@ include __DIR__ . '/../includes/header.php';
                                 <?php endif; ?>
                             </td>
                             <td><span class="badge-cat"><?= $s['quiz_count'] ?></span></td>
-                            <td style="text-align:center">
-                                <button class="btn-icon view" title="Edit Student" onclick='openEditStudentModal(<?= (int) $s['id'] ?>, <?= json_encode((string) $s['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) $s['username'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) $s['email'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) ($s['section_id'] ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) ($s['student_number'] ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                                    <i class="bi bi-pencil-square" style="color: var(--accent-cyan)"></i>
+                            <td style="text-align:center; white-space:nowrap;">
+                                <button class="btn-icon view me-1" title="Edit Student" onclick='openEditStudentModal(<?= (int) $s['id'] ?>, <?= json_encode((string) $s['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) $s['username'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) $s['email'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) ($s['section_id'] ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) ($s['student_number'] ?? ''), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'>
+                                    <i class="bi bi-pencil-square" style="color: var(--primary)"></i>
                                 </button>
-                                <button class="btn-icon del" title="Delete Student" onclick='deleteStudent(<?= (int) $s['id'] ?>, <?= json_encode((string) $s['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                <button class="btn-icon del" title="Delete Student" onclick='deleteStudent(<?= (int) $s['id'] ?>, <?= json_encode((string) $s['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'>
                                     <i class="bi bi-trash3"></i>
                                 </button>
                             </td>

@@ -101,20 +101,6 @@ window.checkSubjectWeights = function(subjectId) {
         .catch(() => {});
 };
 
-// ── Category filter ──
-window.initCategoryFilter = function(selectId, tableBodyId, colIndex = 1) {
-    const sel = document.getElementById(selectId);
-    if (!sel) return;
-    sel.addEventListener('change', function() {
-        const val = this.value.toLowerCase();
-        document.querySelectorAll(`#${tableBodyId} tr`).forEach(row => {
-            const cell = row.cells[colIndex];
-            if (!val || !cell) { row.style.display = ''; return; }
-            row.style.display = cell.textContent.toLowerCase().includes(val) ? '' : 'none';
-        });
-    });
-};
-
 // ── Reusable Combined Filter + Pagination Engine ──
 window.initTableControls = function(cfg) {
     const tbody = document.getElementById(cfg.tbodyId);

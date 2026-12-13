@@ -74,11 +74,11 @@ include __DIR__ . '/../includes/header.php';
                             <td class="fw-700"><?= htmlspecialchars($t['full_name']) ?></td>
                             <td class="text-muted-sm"><?= htmlspecialchars($t['email']) ?></td>
                             <td><span class="badge-cat"><?= $t['quiz_count'] ?></span></td>
-                            <td style="text-align:center">
-                                <button class="btn-icon view" title="Edit Teacher" onclick='openEditTeacherModal(<?= (int) $t['id'] ?>, <?= json_encode((string) $t['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) $t['username'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode((string) $t['email'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                                    <i class="bi bi-pencil-square" style="color: var(--accent-cyan)"></i>
+                            <td style="text-align:center; white-space:nowrap;">
+                                <button class="btn-icon view me-1" title="Edit Teacher" onclick='openEditTeacherModal(<?= (int) $t['id'] ?>, <?= json_encode((string) $t['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) $t['username'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>, <?= json_encode((string) $t['email'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'>
+                                    <i class="bi bi-pencil-square" style="color: var(--primary)"></i>
                                 </button>
-                                <button class="btn-icon del" title="Delete Teacher" onclick='deleteTeacher(<?= (int) $t['id'] ?>, <?= json_encode((string) $t['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                <button class="btn-icon del" title="Delete Teacher" onclick='deleteTeacher(<?= (int) $t['id'] ?>, <?= json_encode((string) $t['full_name'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) ?>)'>
                                     <i class="bi bi-trash3"></i>
                                 </button>
                             </td>
