@@ -103,9 +103,13 @@ function import_students_from_csv(array $file, array $options): array {
     // 4. Validate target section / subject before processing rows
     $section_code = null;
     $activeSectionsByCode = [];
+    $ambiguousSectionCodes = [];
     foreach (db_fetch_all('SELECT id, section_code FROM sections WHERE is_active = 1 ORDER BY id DESC') as $asRow) {
         $key = strtolower(trim((string) $asRow['section_code']));
-        if ($key !== '' && !isset($activeSectionsByCode[$key])) {
+        if ($key === '') continue;
+        if (isset($activeSectionsByCode[$key])) {
+            $ambiguousSectionCodes[$key] = true;
+        } else {
             $activeSectionsByCode[$key] = ['id' => (int) $asRow['id'], 'code' => $asRow['section_code']];
         }
     }
@@ -350,7 +354,12 @@ function import_students_from_csv(array $file, array $options): array {
         $rowSectionCode = $section_code;
         if ($mode === 'admin_section') {
             if ($rowSection !== '') {
-                $matchedSec = $activeSectionsByCode[strtolower($rowSection)] ?? null;
+                $secKey = strtolower($rowSection);
+                if (!empty($ambiguousSectionCodes[$secKey])) {
+                    $skippedAll[] = "Row {$ln}: Section '{$rowSection}' matches multiple active sections. Pick a Default Section in the dropdown or use unique section codes.";
+                    continue;
+                }
+                $matchedSec = $activeSectionsByCode[$secKey] ?? null;
                 if (!$matchedSec) {
                     $skippedAll[] = "Row {$ln}: Section '{$rowSection}' does not exist or is inactive. Create it on the Sections page first.";
                     continue;

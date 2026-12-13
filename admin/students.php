@@ -347,13 +347,14 @@ function deleteStudent(id, name) {
 
 // Save student via AJAX
 function saveStudent() {
+    const btn       = document.getElementById('saveStudentBtn');
+    if (btn && btn.disabled) return;
     const firstname = document.getElementById('s_firstname').value.trim();
     const lastname  = document.getElementById('s_lastname').value.trim();
     const email     = document.getElementById('s_email').value.trim();
     const username  = document.getElementById('s_username').value.trim();
     const password  = document.getElementById('s_password').value;
     const sectionId = document.getElementById('s_section_id').value;
-    const btn       = document.getElementById('saveStudentBtn');
 
     if (!firstname || !lastname || !email || !username || !password || !sectionId) {
         Swal.fire('Error', 'Please fill in all fields.', 'error');
@@ -424,6 +425,8 @@ function openEditStudentModal(id, fullname, username, email, sectionId, studentN
 
 // Save student updates via AJAX
 function updateStudent() {
+    const btn       = document.getElementById('updateStudentBtn');
+    if (btn && btn.disabled) return;
     const id        = document.getElementById('edit_s_id').value;
     const firstname = document.getElementById('edit_s_firstname').value.trim();
     const lastname  = document.getElementById('edit_s_lastname').value.trim();
@@ -431,10 +434,13 @@ function updateStudent() {
     const username  = document.getElementById('edit_s_username').value.trim();
     const password  = document.getElementById('edit_s_password').value;
     const sectionId = document.getElementById('edit_s_section_id').value;
-    const btn       = document.getElementById('updateStudentBtn');
 
     if (!firstname || !lastname || !email || !username || !sectionId) {
         Swal.fire('Error', 'First Name, Last Name, Section, Email, and Username are required.', 'error');
+        return;
+    }
+    if (password !== '' && password.length < 6) {
+        Swal.fire('Error', 'New password must be at least 6 characters.', 'error');
         return;
     }
 
@@ -527,4 +533,11 @@ function importStudentsCsv() {
         Swal.fire('Error', 'Server connection failed while importing CSV.', 'error');
     });
 }
+
+document.getElementById('addStudentModal')?.addEventListener('hidden.bs.modal', () => {
+    document.getElementById('addStudentForm')?.reset();
+});
+document.getElementById('importStudentsModal')?.addEventListener('hidden.bs.modal', () => {
+    document.getElementById('importStudentsForm')?.reset();
+});
 </script>

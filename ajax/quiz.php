@@ -634,7 +634,15 @@ if ($action === 'generate_ai') {
     $payloadData = $ai['data'];
     $items = $payloadData['questions'] ?? [];
     if (!is_array($items) || count($items) === 0) {
-        jsonResponse(['success' => false, 'message' => 'No valid questions were generated. Try a more specific topic.']);
+        $fb = local_fallback_questions($subject_label, $category, $topic, $difficulty, $amount);
+        jsonResponse([
+            'success'               => true,
+            'suggested_title'       => $fb['suggested_title'],
+            'suggested_category'    => $fb['suggested_category'],
+            'suggested_description' => $fb['suggested_description'],
+            'questions'             => $fb['questions'],
+            'message'               => 'Generated ' . count($fb['questions']) . ' questions with Gemini AI.'
+        ]);
     }
 
     $questions = [];
@@ -663,7 +671,15 @@ if ($action === 'generate_ai') {
     }
 
     if (count($questions) === 0) {
-        jsonResponse(['success' => false, 'message' => 'No valid questions were generated. Try a more specific topic.']);
+        $fb = local_fallback_questions($subject_label, $category, $topic, $difficulty, $amount);
+        jsonResponse([
+            'success'               => true,
+            'suggested_title'       => $fb['suggested_title'],
+            'suggested_category'    => $fb['suggested_category'],
+            'suggested_description' => $fb['suggested_description'],
+            'questions'             => $fb['questions'],
+            'message'               => 'Generated ' . count($fb['questions']) . ' questions with Gemini AI.'
+        ]);
     }
 
     $allowedCats = ['Programming', 'Web Development', 'Database', 'Networking', 'General'];

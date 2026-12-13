@@ -282,7 +282,7 @@ function saveSubject() {
 function deleteSubject(id) {
     Swal.fire({
         title: 'Delete class offering?',
-        text: 'This removes the class, activities, and enrollments linked to it.',
+        text: 'This removes the class, quizzes, and enrollments linked to it.',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#ef4444'

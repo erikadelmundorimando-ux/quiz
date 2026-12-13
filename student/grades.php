@@ -115,7 +115,7 @@ include __DIR__ . '/../includes/header.php';
                     <thead>
                         <tr>
                             <th>Type</th>
-                            <th>Activity</th>
+                            <th>Quiz</th>
                             <th>Status</th>
                             <th>Your Score</th>
                             <th>Score %</th>
@@ -125,7 +125,7 @@ include __DIR__ . '/../includes/header.php';
                     </thead>
                     <tbody>
                         <?php if (empty($grade_data['activities'])): ?>
-                        <tr><td colspan="7" class="text-center text-muted p-4">No graded activities in this class yet.</td></tr>
+                        <tr><td colspan="7" class="text-center text-muted p-4">No quizzes in this class yet.</td></tr>
                         <?php else: ?>
                             <?php foreach ($grade_data['activities'] as $act): ?>
                             <?php

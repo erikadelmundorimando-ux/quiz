@@ -295,12 +295,13 @@ function deleteTeacher(id, name) {
 
 // Save teacher via AJAX
 function saveTeacher() {
+    const btn       = document.getElementById('saveTeacherBtn');
+    if (btn && btn.disabled) return;
     const firstname = document.getElementById('t_firstname').value.trim();
     const lastname  = document.getElementById('t_lastname').value.trim();
     const email     = document.getElementById('t_email').value.trim();
     const username  = document.getElementById('t_username').value.trim();
     const password  = document.getElementById('t_password').value;
-    const btn       = document.getElementById('saveTeacherBtn');
 
     if (!firstname || !lastname || !email || !username || !password) {
         Swal.fire('Error', 'Please fill in all fields.', 'error');
@@ -367,16 +368,21 @@ function openEditTeacherModal(id, fullname, username, email) {
 
 // Save teacher updates via AJAX
 function updateTeacher() {
+    const btn       = document.getElementById('updateTeacherBtn');
+    if (btn && btn.disabled) return;
     const id        = document.getElementById('edit_t_id').value;
     const firstname = document.getElementById('edit_t_firstname').value.trim();
     const lastname  = document.getElementById('edit_t_lastname').value.trim();
     const email     = document.getElementById('edit_t_email').value.trim();
     const username  = document.getElementById('edit_t_username').value.trim();
     const password  = document.getElementById('edit_t_password').value;
-    const btn       = document.getElementById('updateTeacherBtn');
 
     if (!firstname || !lastname || !email || !username) {
         Swal.fire('Error', 'First Name, Last Name, Email, and Username are required.', 'error');
+        return;
+    }
+    if (password !== '' && password.length < 6) {
+        Swal.fire('Error', 'New password must be at least 6 characters.', 'error');
         return;
     }
 
@@ -465,4 +471,11 @@ function importTeachersCsv() {
         Swal.fire('Error', 'Server connection failed while importing CSV.', 'error');
     });
 }
+
+document.getElementById('addTeacherModal')?.addEventListener('hidden.bs.modal', () => {
+    document.getElementById('addTeacherForm')?.reset();
+});
+document.getElementById('importTeachersModal')?.addEventListener('hidden.bs.modal', () => {
+    document.getElementById('importTeachersForm')?.reset();
+});
 </script>

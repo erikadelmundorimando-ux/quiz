@@ -56,7 +56,7 @@ include __DIR__ . '/../includes/header.php';
 
         <div class="alert alert-info py-2 small mb-3">
             <i class="bi bi-info-circle"></i>
-            To add or change class assignments, go to <a href="<?= BASE_URL ?>/admin/subjects.php" class="fw-bold">Subjects</a> and use <strong>Manage class list</strong> on each row.
+            To add or change class rosters, go to <a href="<?= BASE_URL ?>/admin/subjects.php" class="fw-bold">Classes</a> and use <strong>Enroll students</strong> on each row.
         </div>
 
         <div class="card-box">
