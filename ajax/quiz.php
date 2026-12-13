@@ -382,8 +382,8 @@ function infer_quiz_category_from_text(string $text): string {
     $t = strtolower($text);
     if (preg_match('/\b(sql|database|dbms|rdbms|mysql|postgres|nosql|normalization)\b/', $t)) return 'Database';
     if (preg_match('/\b(html|css|web|http|rest|api|frontend|backend|javascript|php|react)\b/', $t)) return 'Web Development';
-    if (preg_match('/\b(network|tcp|ip|osi|routing|subnet|dns|firewall|cyber)\b/', $t)) return 'Networking';
-    if (preg_match('/\b(program|code|coding|java|python|c\+\+|oop|algorithm|data structure|integrative|event|software|it\s*\d|cs\s*\d)\b/', $t)) return 'Programming';
+    if (preg_match('/\b(network|tcp|ip|osi|routing|switching|subnet|dns|firewall|cyber|security|assurance)\b/', $t)) return 'Networking';
+    if (preg_match('/\b(program|code|coding|java|python|c\+\+|oop|algorithm|data structure|integrative|event|computing|software)\b/', $t)) return 'Programming';
     return 'General';
 }
 
@@ -687,13 +687,18 @@ if ($action === 'generate_ai') {
         jsonResponse(['success' => false, 'message' => 'Please select a subject or enter a topic.']);
     }
 
+    $allowedCats = ['Programming', 'Web Development', 'Database', 'Networking', 'General'];
+    $effectiveCategory = in_array($category, $allowedCats, true)
+        ? $category
+        : infer_quiz_category_from_text($subject_label . ' ' . $topic);
+
     $topicClause = $topic !== ''
         ? "focusing on \"{$topic}\""
         : "picking an essential core topic from this subject";
 
-    $prompt = "Create a {$difficulty}-level quiz for the college subject \"{$subject_label}\", {$topicClause}. "
-            . "Return suggested_title (a concise quiz title), suggested_category (must be exactly one of: Programming, Web Development, Database, Networking, General), "
-            . "suggested_description (1 short sentence describing the quiz for students), and {$amount} multiple-choice questions. "
+    $prompt = "Create a {$difficulty}-level quiz for the college subject \"{$subject_label}\" (category: {$effectiveCategory}), {$topicClause}. "
+            . "Return suggested_title (a concise quiz title), suggested_category (must be exactly \"{$effectiveCategory}\"), "
+            . "suggested_description (1 short sentence describing the quiz for students), and {$amount} multiple-choice questions strictly aligned with \"{$subject_label}\". "
             . "Each question must have exactly 4 distinct options and exactly 1 correct answer (correct_index from 0 to 3).";
 
     $schema = [

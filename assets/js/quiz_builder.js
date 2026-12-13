@@ -319,10 +319,30 @@ function toggleAiGenerator() {
     }
 }
 
+function inferCategoryFromSubjectText(text) {
+    const t = String(text || '').toLowerCase();
+    if (/\b(sql|database|dbms|rdbms|mysql|postgres|nosql|normalization)\b/.test(t)) return 'Database';
+    if (/\b(html|css|web|http|rest|api|frontend|backend|javascript|php|react)\b/.test(t)) return 'Web Development';
+    if (/\b(network|tcp|ip|osi|routing|switching|subnet|dns|firewall|cyber|security|assurance)\b/.test(t)) return 'Networking';
+    if (/\b(program|code|coding|java|python|c\+\+|oop|algorithm|data structure|integrative|event|computing|software)\b/.test(t)) return 'Programming';
+    return 'General';
+}
+
+function syncCategoryFromSubject() {
+    const subjEl = document.getElementById('quizSubject');
+    const catEl  = document.getElementById('quizCategory');
+    if (!subjEl || !catEl || !subjEl.value) return;
+    const label = subjEl.options[subjEl.selectedIndex]?.text || '';
+    if (label) {
+        catEl.value = inferCategoryFromSubjectText(label);
+    }
+}
+
 function ensureAiSubjectSelected() {
     const subjEl = document.getElementById('quizSubject');
     if (subjEl && !subjEl.value && subjEl.options.length > 1) {
         subjEl.selectedIndex = 1;
+        syncCategoryFromSubject();
     }
     return subjEl?.value || '';
 }
@@ -479,4 +499,5 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     searchEl?.addEventListener('input', applyTeacherQuizFilters);
     catEl?.addEventListener('change', applyTeacherQuizFilters);
+    document.getElementById('quizSubject')?.addEventListener('change', syncCategoryFromSubject);
 });
