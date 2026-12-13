@@ -571,8 +571,10 @@ function parseCsvLine(line) {
 function resetCsvPreview() {
     const box = document.getElementById('csvPreviewBox');
     const wrap = document.getElementById('csvSectionWrap');
+    const btn = document.getElementById('importCsvBtn');
     if (box) { box.className = 'd-none mb-3'; box.innerHTML = ''; }
     if (wrap) wrap.classList.add('d-none');
+    if (btn) btn.disabled = false;
 }
 
 function previewStudentCsv(input) {
@@ -588,11 +590,13 @@ function previewStudentCsv(input) {
         const wrap = document.getElementById('csvSectionWrap');
         const label = document.getElementById('csvSectionLabel');
         const hint = document.getElementById('csvSectionHint');
+        const btn = document.getElementById('importCsvBtn');
         if (!box) return;
 
         if (lines.length < 2) {
             box.className = 'alert alert-warning py-2 small mb-3';
             box.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>This file has no student rows yet. Add at least one row below the header.';
+            if (btn) btn.disabled = true;
             return;
         }
 
@@ -604,6 +608,8 @@ function previewStudentCsv(input) {
         const iEmail = idx(['email', 'email_address']);
         const iUser  = idx(['username', 'user']);
         const iSec   = idx(['section', 'section_code', 'class_section']);
+        const iYr    = idx(['year_level', 'year', 'yr_level', 'grade_level']);
+        const iSn    = idx(['student_number', 'student_id', 'id_number', 'student_no']);
 
         const missing = [];
         if (iFull < 0 && (iFirst < 0 || iLast < 0)) missing.push('first_name & last_name');
@@ -612,7 +618,17 @@ function previewStudentCsv(input) {
 
         if (missing.length > 0) {
             box.className = 'alert alert-danger py-2 small mb-3';
-            box.innerHTML = `<i class="bi bi-x-circle me-1"></i>Missing required column(s): <code>${escHtml(missing.join(', '))}</code>. Download the template above to match the expected headers.`;
+            box.innerHTML = `<i class="bi bi-x-circle me-1"></i>Missing required column(s): <code>${escHtml(missing.join(', '))}</code>. Use the Sample CSV format.`;
+            if (btn) btn.disabled = true;
+            return;
+        }
+
+        const hasTeacherOnly = ['teacher_id', 'faculty_id', 'employee_id', 'department'].some(c => headers.includes(c));
+        const hasStudentCol = iSec >= 0 || iYr >= 0 || iSn >= 0;
+        if (hasTeacherOnly || !hasStudentCol) {
+            box.className = 'alert alert-danger py-2 small mb-3';
+            box.innerHTML = '<i class="bi bi-shield-exclamation me-1"></i><strong>Wrong CSV file:</strong> This looks like a Teacher CSV. A Student CSV must include a <code>section</code>, <code>year_level</code>, or <code>student_number</code> column.';
+            if (btn) btn.disabled = true;
             return;
         }
 

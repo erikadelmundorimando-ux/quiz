@@ -197,19 +197,32 @@ function import_students_from_csv(array $file, array $options): array {
     }
 
     // 6. Header detection (or default positional layout)
+    $rawHeaderCells = array_map(fn($c) => strtolower(trim(preg_replace('/\s+/', '_', csv_clean_cell($c)))), $rows[0]['cells']);
     $headerMap = csv_map_headers($rows[0]['cells']);
     if ($headerMap !== null) {
         array_shift($rows);
+        // Guard: reject Teacher/Staff CSVs uploaded to Student Import
+        $teacherOnlyCols = ['teacher_id', 'faculty_id', 'employee_id', 'department'];
+        foreach ($teacherOnlyCols as $tc) {
+            if (in_array($tc, $rawHeaderCells, true)) {
+                return ['success' => false, 'message' => 'Wrong CSV file: this looks like a Teacher CSV. Please upload a Student CSV instead.'];
+            }
+        }
+        $hasStudentCol = isset($headerMap['section']) || isset($headerMap['year_level']) || isset($headerMap['student_number']);
+        if (!$hasStudentCol) {
+            return ['success' => false, 'message' => 'Wrong CSV format: a Student CSV must include at least a "section", "year_level", or "student_number" column. (Do not upload a Teacher CSV here.)'];
+        }
+        $roleColIdx = array_search('role', $rawHeaderCells, true);
+        if ($roleColIdx !== false) {
+            foreach ($rows as $rCheck) {
+                $rv = strtolower(csv_clean_cell($rCheck['cells'][$roleColIdx] ?? ''));
+                if ($rv !== '' && $rv !== 'student') {
+                    return ['success' => false, 'message' => "Wrong CSV file: found role '{$rv}'. Only student records can be imported here."];
+                }
+            }
+        }
     } else {
-        $headerMap = [
-            'first_name'     => 0,
-            'last_name'      => 1,
-            'student_number' => 2,
-            'email'          => 3,
-            'username'       => 4,
-            'password'       => 5,
-            'section'        => 6,
-        ];
+        return ['success' => false, 'message' => 'Invalid CSV: missing header row. Use the Student CSV template (first_name, last_name, student_number, year_level, section, email, username, password).'];
     }
 
     if ($mode === 'admin_section' && $section_id <= 0 && !isset($headerMap['section'])) {
@@ -555,17 +568,25 @@ function import_teachers_from_csv(array $file, array $options = []): array {
         return ['success' => false, 'message' => 'No valid rows found in CSV file.'];
     }
 
+    $rawHeaderCells = array_map(fn($c) => strtolower(trim(preg_replace('/\s+/', '_', csv_clean_cell($c)))), $rows[0]['cells']);
     $headerMap = csv_map_headers($rows[0]['cells']);
     if ($headerMap !== null) {
         array_shift($rows);
+        // Guard: reject Student CSVs uploaded to Teacher Import
+        if (isset($headerMap['student_number']) || isset($headerMap['section']) || isset($headerMap['year_level'])) {
+            return ['success' => false, 'message' => 'Wrong CSV file: this looks like a Student CSV (contains student_number, year_level, or section). Please upload a Teacher CSV instead.'];
+        }
+        $roleColIdx = array_search('role', $rawHeaderCells, true);
+        if ($roleColIdx !== false) {
+            foreach ($rows as $rCheck) {
+                $rv = strtolower(csv_clean_cell($rCheck['cells'][$roleColIdx] ?? ''));
+                if ($rv !== '' && $rv !== 'teacher') {
+                    return ['success' => false, 'message' => "Wrong CSV file: found role '{$rv}'. Only teacher records can be imported here."];
+                }
+            }
+        }
     } else {
-        $headerMap = [
-            'first_name' => 0,
-            'last_name'  => 1,
-            'email'      => 2,
-            'username'   => 3,
-            'password'   => 4,
-        ];
+        return ['success' => false, 'message' => 'Invalid CSV: missing header row. Use the Teacher CSV template (first_name, last_name, email, username, password).'];
     }
 
     if (count($rows) === 0) {
