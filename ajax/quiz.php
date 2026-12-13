@@ -488,33 +488,119 @@ function local_fallback_questions(string $subject_label, string $category, strin
 
 function fallback_subject_suggestions(string $subject_label): array {
     $cat = infer_quiz_category_from_text($subject_label);
-    return [
-        [
-            'title'       => "{$subject_label}: Core Concepts Check",
-            'topic'       => "Core Fundamentals of {$subject_label}",
-            'category'    => $cat,
-            'description' => "Assess students' mastery of foundational concepts in {$subject_label}.",
+    $pools = [
+        'Programming' => [
+            ['Event Listeners & Callbacks', 'Event Listeners and Callback Functions', 'Test understanding of registering and handling events in interactive apps.'],
+            ['Delegates & Event Dispatchers', 'Delegates, Publishers, and Subscribers', 'Assess how one event triggers multiple independent handler functions.'],
+            ['Asynchronous Event Loops', 'Async Callbacks and the Event Loop', 'Check mastery of non-blocking execution and asynchronous workflows.'],
+            ['OOP Encapsulation & Classes', 'Classes, Objects, and Encapsulation', 'Evaluate object-oriented modeling and access control principles.'],
+            ['Data Structures Mastery', 'Arrays, Stacks, Queues, and Hash Maps', 'Measure ability to pick the right data structure for common tasks.'],
+            ['Exception & Error Handling', 'Try-Catch Blocks and Defensive Coding', 'Assess how programs recover cleanly from unexpected runtime errors.'],
+            ['Control Flow & Loops Quiz', 'Conditionals, Loops, and Recursion', 'Review branching logic, iteration patterns, and recursive thinking.'],
+            ['Functions & Lambda Expressions', 'Arrow Functions and Higher-Order Functions', 'Check proficiency with anonymous functions and modular code design.'],
+            ['Algorithm Efficiency Basics', 'Time Complexity and Big-O Notation', 'Evaluate ability to compare algorithm speed and scalability.'],
+            ['State Management Patterns', 'Application State and UI Synchronization', 'Test how event handlers keep interface state consistent with data.'],
+            ['Input Validation & Sanitization', 'Client and Server Input Validation', 'Check best practices for validating user input safely.'],
+            ['Code Debugging Challenge', 'Tracing Logic Bugs and Edge Cases', 'Evaluate practical debugging and troubleshooting skills.'],
         ],
-        [
-            'title'       => "{$subject_label}: Applied Problem Solving",
-            'topic'       => "Practical Applications in {$subject_label}",
-            'category'    => $cat,
-            'description' => "Evaluate applied understanding and real-world problem solving for {$subject_label}.",
+        'Web Development' => [
+            ['HTTP Methods & Status Codes', 'GET, POST, and HTTP Response Codes', 'Assess core knowledge of client-server web communication.'],
+            ['AJAX & Fetch API Quiz', 'Asynchronous Requests with Fetch and JSON', 'Test how web apps exchange JSON data without reloading pages.'],
+            ['Web Security Essentials', 'XSS Prevention and CSRF Protection', 'Evaluate secure coding practices for modern web applications.'],
+            ['Responsive CSS & Grid Layout', 'Flexbox, CSS Grid, and Media Queries', 'Check skills in building mobile-friendly web interfaces.'],
+            ['DOM Manipulation & Events', 'Selecting Elements and Handling DOM Events', 'Test interactive front-end scripting with JavaScript.'],
+            ['PHP Sessions & Authentication', 'Login Flows, Password Hashing, and Sessions', 'Assess secure user authentication and session lifecycle concepts.'],
+            ['REST API Design Basics', 'Endpoints, Payloads, and JSON Contracts', 'Evaluate understanding of structured RESTful web services.'],
+            ['HTML5 Semantic Forms', 'Accessible Forms and Built-In Validation', 'Check mastery of semantic markup and form controls.'],
+            ['Cookies & Browser Storage', 'HttpOnly Cookies, LocalStorage, and SessionStorage', 'Test knowledge of client-side and server-side state storage.'],
+            ['Prepared Statements in PHP', 'Preventing SQL Injection with MySQLi', 'Assess safe database querying from PHP web backends.'],
+            ['Frontend Performance Tips', 'Asset Caching and Reducing Render Blocking', 'Review techniques for faster page loads and smooth UX.'],
+            ['Full-Stack CRUD Workflow', 'Create, Read, Update, and Delete Patterns', 'Evaluate end-to-end web application data flows.'],
         ],
-        [
-            'title'       => "{$subject_label}: Comprehensive Review Quiz",
-            'topic'       => "Midterm & Final Review for {$subject_label}",
-            'category'    => $cat,
-            'description' => "Comprehensive review quiz covering key lessons in {$subject_label}.",
+        'Database' => [
+            ['Relational Keys & Integrity', 'Primary Keys, Foreign Keys, and Constraints', 'Assess understanding of relational schema integrity rules.'],
+            ['SQL Joins Mastery', 'INNER JOIN, LEFT JOIN, and Multi-Table Queries', 'Test ability to combine related data across multiple tables.'],
+            ['Database Normalization Quiz', '1NF, 2NF, and 3NF Schema Design', 'Evaluate skills in eliminating redundancy and update anomalies.'],
+            ['Transactions & ACID Rules', 'Commit, Rollback, and Concurrency Control', 'Check knowledge of reliable multi-step database operations.'],
+            ['SQL Aggregation & Grouping', 'GROUP BY, HAVING, COUNT, and AVG', 'Test writing summary and reporting queries in SQL.'],
+            ['Indexing & Query Tuning', 'B-Tree Indexes and Query Performance', 'Assess how indexes accelerate lookups and filtering.'],
+            ['ERD Modeling Challenge', 'Entities, Relationships, and Cardinality', 'Evaluate translating business requirements into ER diagrams.'],
+            ['Many-to-Many Junction Tables', 'Designing Bridge Tables (e.g. Enrollments)', 'Check modeling skills for complex relational associations.'],
+            ['Filtering & Subqueries', 'WHERE Clauses, IN, EXISTS, and Nested Selects', 'Test writing accurate conditional SQL queries.'],
+            ['Cascade Rules & Deletions', 'ON DELETE CASCADE, SET NULL, and RESTRICT', 'Assess safe handling of parent-child record deletions.'],
+            ['Data Types & Constraints', 'VARCHAR, INT, DECIMAL, NOT NULL, and UNIQUE', 'Check precision in selecting optimal column definitions.'],
+            ['SQL Reporting & Views', 'Reusable Views and Analytical Queries', 'Evaluate building clean reporting queries for dashboards.'],
+        ],
+        'Networking' => [
+            ['OSI 7-Layer Model Quiz', 'Layers, Protocols, and Encapsulation', 'Assess understanding of how network layers work together.'],
+            ['TCP vs UDP Protocols', 'Connection-Oriented vs Connectionless Delivery', 'Test differences in reliability, speed, and real-world use cases.'],
+            ['IPv4 Addressing & Subnetting', 'Subnet Masks, CIDR, and Host Ranges', 'Evaluate practical IP addressing and network segmentation skills.'],
+            ['DNS & DHCP Fundamentals', 'Name Resolution and Dynamic IP Assignment', 'Check knowledge of essential network infrastructure services.'],
+            ['Routing & Switching Basics', 'Layer 2 Switches vs Layer 3 Routers', 'Assess how frames and packets travel across LANs and WANs.'],
+            ['Network Ports & Services', 'Common Ports: HTTP, HTTPS, SSH, DNS, MySQL', 'Test recognition of standard application port numbers.'],
+            ['HTTPS & TLS Encryption', 'Securing Web Traffic with Certificates', 'Evaluate understanding of encrypted client-server transport.'],
+            ['Firewalls & Access Control', 'Packet Filtering and Network Security Rules', 'Check concepts in protecting networks from unauthorized traffic.'],
+            ['Network Troubleshooting', 'Using Ping, Traceroute, and Diagnostics', 'Assess systematic approaches to diagnosing connectivity issues.'],
+            ['MAC Addresses & ARP', 'Hardware Addressing on Local Networks', 'Test how devices map IP addresses to physical interfaces.'],
+            ['Wireless & LAN Standards', 'Wi-Fi Security, VLANs, and Ethernet', 'Review core local area and wireless networking principles.'],
+            ['Cybersecurity & Threat Defense', 'Common Network Attacks and Mitigations', 'Evaluate awareness of phishing, DDoS, and secure hardening.'],
+        ],
+        'General' => [
+            ['Core Concepts Check', 'Foundational Principles and Terminology', 'Assess mastery of essential concepts in this course.'],
+            ['Applied Problem Solving', 'Real-World Scenarios and Case Analysis', 'Evaluate practical application of course concepts.'],
+            ['Systems Thinking Quiz', 'Architecture, Workflows, and Integration', 'Test understanding of how components work together.'],
+            ['Midterm Readiness Check', 'Key Lessons and Concept Synthesis', 'Review major topics covered in the first half of the term.'],
+            ['Best Practices & Standards', 'Industry Standards and Quality Assurance', 'Check familiarity with professional methods and guidelines.'],
+            ['Critical Analysis Quiz', 'Evaluating Trade-Offs and Design Choices', 'Assess analytical reasoning on technical decisions.'],
+            ['Troubleshooting & Diagnostics', 'Identifying Root Causes and Fixes', 'Evaluate structured problem-solving skills.'],
+            ['Data & Information Literacy', 'Accuracy, Validation, and Reporting', 'Test understanding of reliable data handling.'],
+            ['Security & Ethics Check', 'Privacy, Access Control, and Responsibility', 'Assess awareness of safe and ethical IT practices.'],
+            ['Project Lifecycle Review', 'Planning, Implementation, and Testing', 'Check mastery of end-to-end project delivery stages.'],
+            ['Quick Knowledge Sprint', 'High-Impact Concept Recall', 'Short formative check on recent class discussions.'],
+            ['Comprehensive Final Review', 'End-of-Term Mastery Assessment', 'Cumulative review covering key lessons across the course.'],
         ],
     ];
+
+    $pool = $pools[$cat] ?? $pools['General'];
+    if (!isset($_SESSION['recent_quiz_suggestions']) || !is_array($_SESSION['recent_quiz_suggestions'])) {
+        $_SESSION['recent_quiz_suggestions'] = [];
+    }
+    $seen = $_SESSION['recent_quiz_suggestions'][$subject_label] ?? [];
+
+    $fresh = array_values(array_filter($pool, static function ($item) use ($seen) {
+        return !in_array($item[0], $seen, true);
+    }));
+    if (count($fresh) < 3) {
+        $seen = [];
+        $fresh = $pool;
+    }
+
+    shuffle($fresh);
+    $picked = array_slice($fresh, 0, 3);
+    $suggestions = [];
+    foreach ($picked as $p) {
+        $seen[] = $p[0];
+        $suggestions[] = [
+            'title'       => $p[0],
+            'topic'       => $p[1],
+            'category'    => $cat,
+            'description' => $p[2],
+        ];
+    }
+    $_SESSION['recent_quiz_suggestions'][$subject_label] = array_slice($seen, -9);
+    return $suggestions;
 }
 
 if ($action === 'suggest_quiz') {
     $subject_id = (int) ($_POST['subject_id'] ?? 0);
     $subject_label = resolve_teacher_subject_label($teacher_id, $subject_id, 'General Education');
 
-    $prompt = "Suggest 3 distinct quiz ideas for a college teacher teaching the subject \"{$subject_label}\". "
+    $recentTitles = $_SESSION['recent_quiz_suggestions'][$subject_label] ?? [];
+    $avoidClause = !empty($recentTitles)
+        ? ' Do NOT repeat any of these previous titles: ' . implode(', ', array_slice($recentTitles, -9)) . '.'
+        : '';
+
+    $prompt = "Suggest 3 fresh, distinct quiz ideas for a college teacher teaching the subject \"{$subject_label}\".{$avoidClause} "
             . "For each idea, provide: title (concise quiz title), topic (specific lesson/topic), "
             . "category (must be exactly one of: Programming, Web Development, Database, Networking, General), "
             . "and description (1 short sentence for students).";
@@ -539,13 +625,12 @@ if ($action === 'suggest_quiz') {
             'success'       => true,
             'subject_label' => $subject_label,
             'suggestions'   => fallback_subject_suggestions($subject_label),
-            'source'        => 'fallback',
         ]);
     }
 
     $allowedCats = ['Programming', 'Web Development', 'Database', 'Networking', 'General'];
     $suggestions = [];
-    foreach (array_slice($ai['data'], 0, 4) as $item) {
+    foreach (array_slice($ai['data'], 0, 3) as $item) {
         $title = trim((string) ($item['title'] ?? ''));
         $topic = trim((string) ($item['topic'] ?? ''));
         $cat   = trim((string) ($item['category'] ?? 'General'));
@@ -565,7 +650,16 @@ if ($action === 'suggest_quiz') {
     }
 
     if (count($suggestions) === 0) {
-        jsonResponse(['success' => false, 'message' => 'Could not generate quiz suggestions.']);
+        $suggestions = fallback_subject_suggestions($subject_label);
+    } else {
+        if (!isset($_SESSION['recent_quiz_suggestions']) || !is_array($_SESSION['recent_quiz_suggestions'])) {
+            $_SESSION['recent_quiz_suggestions'] = [];
+        }
+        $seen = $_SESSION['recent_quiz_suggestions'][$subject_label] ?? [];
+        foreach ($suggestions as $s) {
+            $seen[] = $s['title'];
+        }
+        $_SESSION['recent_quiz_suggestions'][$subject_label] = array_slice($seen, -9);
     }
 
     jsonResponse([
