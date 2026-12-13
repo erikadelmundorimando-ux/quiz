@@ -12,7 +12,7 @@
                 <ul class="nav nav-tabs mb-3" role="tablist">
                     <li class="nav-item">
                         <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabExisting" type="button">
-                            <i class="bi bi-people"></i> Existing Students
+                            <i class="bi bi-people"></i> Students <span class="badge bg-primary-subtle text-primary ms-1" id="enrollCountBadge">0</span>
                         </button>
                     </li>
                     <?php if (is_admin()): ?>
@@ -31,19 +31,17 @@
 
                 <div class="tab-content">
                     <div class="tab-pane fade show active" id="tabExisting">
-                        <p class="text-muted small">Select students already in the system. Each student shows <strong>all</strong> classes they are in and who teaches each one.
-                            <span class="badge-cat">This class</span> <span class="badge-enroll-other">Other class</span></p>
-                        <div class="row g-2 mb-3">
-                            <div class="col-md-8">
-                                <input type="text" id="enrollStudentSearch" class="form-control" placeholder="Search name, ID, section, username..." onkeyup="filterEnrollStudents()">
+                        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                            <div class="flex-grow-1" style="min-width:200px">
+                                <input type="text" id="enrollStudentSearch" class="form-control form-control-sm" placeholder="Search name, Student ID, or section..." oninput="filterEnrollStudents()">
                             </div>
-                            <div class="col-md-4">
-                                <select id="quickAddStudent" class="form-select" onchange="quickEnrollStudent(this)">
-                                    <option value="">Quick add one student...</option>
-                                </select>
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Filter students">
+                                <button type="button" class="btn btn-primary" data-enroll-filter="all" onclick="setEnrollFilter('all', this)">All</button>
+                                <button type="button" class="btn btn-outline-secondary" data-enroll-filter="enrolled" onclick="setEnrollFilter('enrolled', this)">In Class</button>
+                                <button type="button" class="btn btn-outline-secondary" data-enroll-filter="unenrolled" onclick="setEnrollFilter('unenrolled', this)">Add More</button>
                             </div>
                         </div>
-                        <div class="list-group list-group-flush border rounded" id="studentList" style="max-height:320px;overflow-y:auto">
+                        <div class="list-group list-group-flush border rounded" id="studentList" style="max-height:360px;overflow-y:auto">
                             <div class="text-center p-3 text-muted">Loading...</div>
                         </div>
                     </div>

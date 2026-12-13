@@ -25,7 +25,6 @@ function openEnrollmentModal(subjectId, subjectName) {
     const subjectIdEl = document.getElementById('enroll_subject_id');
     const nameEl = document.getElementById('enrollmentSubjectName');
     const listEl = document.getElementById('studentList');
-    const quickEl = document.getElementById('quickAddStudent');
 
     if (!subjectIdEl || !nameEl || !listEl) {
         Swal.fire({ icon: 'error', title: 'Error', text: 'Enrollment form is missing from this page.' });
@@ -36,6 +35,12 @@ function openEnrollmentModal(subjectId, subjectName) {
     nameEl.textContent = subjectName;
     const searchEl = document.getElementById('enrollStudentSearch');
     if (searchEl) searchEl.value = '';
+    window._enrollFilterMode = 'all';
+    document.querySelectorAll('[data-enroll-filter]').forEach(b => {
+        const isAll = b.getAttribute('data-enroll-filter') === 'all';
+        b.classList.toggle('btn-primary', isAll);
+        b.classList.toggle('btn-outline-secondary', !isAll);
+    });
     const regForm = document.getElementById('registerEnrollForm');
     if (regForm) regForm.reset();
     const csvFile = document.getElementById('enroll_csv_file');
@@ -59,9 +64,6 @@ function openEnrollmentModal(subjectId, subjectName) {
         });
     }
     listEl.innerHTML = '<div class="text-center p-3 text-muted">Loading students...</div>';
-    if (quickEl) {
-        quickEl.innerHTML = '<option value="">Quick add one student...</option>';
-    }
 
     modal.show();
 
@@ -76,7 +78,6 @@ function openEnrollmentModal(subjectId, subjectName) {
                 return;
             }
             renderStudentCheckboxes(res.students || [], res.enrolled || []);
-            populateQuickAdd(res.students || [], res.enrolled || []);
             if (saveBtn) saveBtn.disabled = false;
         })
         .catch(err => {
@@ -85,84 +86,85 @@ function openEnrollmentModal(subjectId, subjectName) {
         });
 }
 
-function renderEnrollmentBadges(enrollments) {
-    if (!enrollments || !enrollments.length) {
-        return '<div class="small text-muted mt-1">Not enrolled in any class yet</div>';
-    }
-    return '<div class="d-flex flex-wrap gap-1 mt-1">' + enrollments.map(function(e) {
-        const cls = e.in_this_class ? 'badge-cat' : 'badge-enroll-other';
-        const label = escapeHtml(e.subject_code) + ' — ' + escapeHtml(e.teacher_name || 'Instructor');
-        return '<span class="' + cls + '" title="' + escapeHtml(e.subject_name || '') + '">' + label + '</span>';
-    }).join('') + '</div>';
+function updateEnrollCounts() {
+    const items = Array.from(document.querySelectorAll('#studentList .student-item'));
+    const enrolled = items.filter(i => i.querySelector('input[type="checkbox"]')?.checked).length;
+    const badge = document.getElementById('enrollCountBadge');
+    if (badge) badge.textContent = String(enrolled);
 }
 
 function renderStudentCheckboxes(students, enrolled) {
+    // Sort enrolled students to the top, then alphabetically by name
+    const sorted = [...students].sort((a, b) => {
+        const ae = isStudentEnrolled(a.id, enrolled) ? 0 : 1;
+        const be = isStudentEnrolled(b.id, enrolled) ? 0 : 1;
+        if (ae !== be) return ae - be;
+        return String(a.full_name || '').localeCompare(String(b.full_name || ''));
+    });
+
     let html = '';
-    students.forEach(s => {
-        const checked = isStudentEnrolled(s.id, enrolled) ? 'checked' : '';
-        const meta = [s.student_number, s.section, s.username].filter(Boolean).join(' · ');
+    sorted.forEach(s => {
+        const isIn = isStudentEnrolled(s.id, enrolled);
+        const checked = isIn ? 'checked' : '';
+        const secBadge = s.section ? `<span class="badge bg-light text-dark border fw-normal">${escapeHtml(s.section)}</span>` : '';
+        const idText = s.student_number ? `<span class="text-muted small">${escapeHtml(s.student_number)}</span>` : '';
+        const statusBadge = isIn
+            ? '<span class="badge bg-success-subtle text-success enroll-status-pill">In Class</span>'
+            : '<span class="badge bg-light text-muted border enroll-status-pill">Not in class</span>';
         html += `
-            <label class="list-group-item d-flex gap-2 align-items-start student-item">
-                <input class="form-check-input flex-shrink-0 mt-1" type="checkbox" value="${s.id}" ${checked}>
-                <span class="flex-grow-1">
-                    <span class="fw-600">${escapeHtml(s.full_name)}</span>
-                    ${meta ? `<br><small class="text-muted">${escapeHtml(meta)}</small>` : ''}
-                    ${renderEnrollmentBadges(s.enrollments)}
-                </span>
+            <label class="list-group-item d-flex gap-3 align-items-center justify-content-between student-item py-2" style="cursor:pointer;">
+                <div class="d-flex gap-2 align-items-center min-w-0">
+                    <input class="form-check-input flex-shrink-0 m-0" type="checkbox" value="${s.id}" ${checked} onchange="onEnrollToggle(this)">
+                    <div class="min-w-0">
+                        <div class="fw-600 text-truncate">${escapeHtml(s.full_name)}</div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap mt-1">${secBadge}${idText}</div>
+                    </div>
+                </div>
+                <div class="flex-shrink-0">${statusBadge}</div>
             </label>`;
     });
     document.getElementById('studentList').innerHTML = html
-        || '<div class="p-3 text-muted text-center">No students available to add yet.</div>';
+        || '<div class="p-3 text-muted text-center">No students available yet.</div>';
+    updateEnrollCounts();
 }
 
-function populateQuickAdd(students, enrolled) {
-    const sel = document.getElementById('quickAddStudent');
-    if (!sel) return;
-    students.forEach(s => {
-        if (isStudentEnrolled(s.id, enrolled)) return;
-        const opt = document.createElement('option');
-        opt.value = s.id;
-        const quickMeta = [s.student_number, s.section].filter(Boolean).join(' · ');
-        opt.textContent = s.full_name + (quickMeta ? ` (${quickMeta})` : '');
-        sel.appendChild(opt);
+function onEnrollToggle(checkbox) {
+    const item = checkbox.closest('.student-item');
+    const pill = item?.querySelector('.enroll-status-pill');
+    if (pill) {
+        if (checkbox.checked) {
+            pill.className = 'badge bg-success-subtle text-success enroll-status-pill';
+            pill.textContent = 'In Class';
+        } else {
+            pill.className = 'badge bg-light text-muted border enroll-status-pill';
+            pill.textContent = 'Not in class';
+        }
+    }
+    updateEnrollCounts();
+    filterEnrollStudents();
+}
+
+function setEnrollFilter(mode, btn) {
+    window._enrollFilterMode = mode;
+    document.querySelectorAll('[data-enroll-filter]').forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('btn-primary', active);
+        b.classList.toggle('btn-outline-secondary', !active);
     });
-}
-
-function quickEnrollStudent(sel) {
-    const studentId = sel.value;
-    if (!studentId) return;
-    const subjectId = document.getElementById('enroll_subject_id').value;
-    const base = document.querySelector('meta[name="base-url"]').content;
-    const parseFn = typeof parseJsonResponse === 'function' ? parseJsonResponse : (r => r.json());
-    const fd = new FormData();
-    fd.append('action', 'enroll_student');
-    fd.append('subject_id', subjectId);
-    fd.append('student_id', studentId);
-    fetch(base + '/ajax/subject.php', { method: 'POST', body: fd })
-        .then(parseFn)
-        .then(res => {
-            if (res.success) {
-                Swal.fire({ icon: 'success', title: 'Added', text: res.message, timer: 1200, showConfirmButton: false });
-                openEnrollmentModal(subjectId, document.getElementById('enrollmentSubjectName').textContent);
-            } else {
-                Swal.fire({ icon: 'error', title: 'Error', text: res.message });
-            }
-            sel.value = '';
-        })
-        .catch(() => {
-            sel.value = '';
-            Swal.fire({ icon: 'error', title: 'Error', text: 'Could not enroll student. Please try again.' });
-        });
+    filterEnrollStudents();
 }
 
 function filterEnrollStudents() {
     const el = document.getElementById('enrollStudentSearch');
-    if (!el) return;
-    const val = el.value.toLowerCase();
-    document.querySelectorAll('.student-item').forEach(item => {
-        const matches = item.innerText.toLowerCase().includes(val);
-        item.classList.toggle('d-flex', matches);
-        item.classList.toggle('d-none', !matches);
+    const val = (el ? el.value : '').toLowerCase().trim();
+    const mode = window._enrollFilterMode || 'all';
+    document.querySelectorAll('#studentList .student-item').forEach(item => {
+        const checked = !!item.querySelector('input[type="checkbox"]')?.checked;
+        const matchText = !val || item.innerText.toLowerCase().includes(val);
+        const matchMode = mode === 'all' || (mode === 'enrolled' && checked) || (mode === 'unenrolled' && !checked);
+        const show = matchText && matchMode;
+        item.classList.toggle('d-flex', show);
+        item.classList.toggle('d-none', !show);
     });
 }
 
