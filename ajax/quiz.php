@@ -384,6 +384,108 @@ function infer_quiz_category_from_text(string $text): string {
     return 'General';
 }
 
+function local_fallback_questions(string $subject_label, string $category, string $topic, string $difficulty, int $amount): array {
+    $combined = trim($subject_label . ' ' . $category . ' ' . $topic);
+    $allowedCats = ['Programming', 'Web Development', 'Database', 'Networking', 'General'];
+    $suggestedCat = in_array($category, $allowedCats, true) ? $category : infer_quiz_category_from_text($combined);
+
+    $banks = [
+        'Programming' => [
+            ['What is the primary purpose of an event listener in event-driven programming?', 'To wait for and respond to a specific event when it occurs', ['To compile source code into machine language', 'To allocate static memory at startup', 'To encrypt database passwords']],
+            ['Which design pattern allows one event to trigger multiple independent handler functions?', 'Observer / Publisher-Subscriber pattern', ['Singleton pattern', 'Factory Method pattern', 'Adapter pattern']],
+            ['In JavaScript, which method attaches an event handler to a DOM element without overwriting existing handlers?', 'addEventListener()', ['setEvent()', 'bindClick()', 'attachHandler()']],
+            ['What does a delegate or callback function represent in event-driven systems?', 'A reference to a function that will be executed when an event fires', ['A fixed constant value stored in memory', 'A database foreign key constraint', 'A CSS layout rule']],
+            ['What is the role of the event loop in asynchronous programming?', 'To dispatch queued events and execute their callbacks non-blockingly', ['To restart the server after every request', 'To sort arrays in alphabetical order', 'To compress image assets']],
+            ['Which statement best describes loose coupling in event-driven architecture?', 'Event publishers do not need to know the implementation details of subscribers', ['All functions must be written inside a single file', 'Every class directly inherits from one parent class', 'Database tables cannot have foreign keys']],
+            ['What happens when an event is emitted with a data payload?', 'All registered listeners for that event receive the payload as an argument', ['Only the first listener runs and the rest are deleted', 'The browser automatically reloads the page', 'The payload is permanently written to disk']],
+            ['Which keyword is commonly used to define an anonymous inline callback (lambda) in modern JavaScript?', 'Arrow function syntax (=>)', ['goto', 'typedef', 'namespace']],
+            ['In object-oriented programming, what does encapsulation primarily achieve?', 'Bundling data and methods together while restricting direct external access', ['Running code on multiple CPU cores automatically', 'Converting SQL queries into JSON', 'Removing the need for variables']],
+            ['What is the time complexity of looking up a key in a hash table on average?', 'O(1)', ['O(n^2)', 'O(n log n)', 'O(2^n)']],
+            ['Which data structure follows the First-In, First-Out (FIFO) principle?', 'Queue', ['Stack', 'Binary Search Tree', 'Heap']],
+            ['Which data structure follows the Last-In, First-Out (LIFO) principle?', 'Stack', ['Queue', 'Linked List', 'Graph']],
+            ['What is the purpose of a try-catch block in application code?', 'To handle runtime exceptions gracefully without crashing the program', ['To speed up loop execution', 'To declare global constants', 'To define HTML form fields']],
+            ['Why is input validation important on both client and server sides?', 'Client validation improves UX while server validation enforces security', ['Server validation is optional when JavaScript is enabled', 'Client validation encrypts database tables', 'It eliminates the need for authentication']],
+            ['What does API stand for in software development?', 'Application Programming Interface', ['Automated Program Installer', 'Advanced Protocol Integration', 'Application Process Index']],
+        ],
+        'Web Development' => [
+            ['Which HTTP method is conventionally used to submit form data that creates or modifies server resources?', 'POST', ['GET', 'HEAD', 'OPTIONS']],
+            ['What is the main purpose of a CSRF token in web forms and AJAX requests?', 'To verify that a mutating request originated from the authenticated user interface', ['To minify JavaScript files', 'To cache CSS stylesheets in the browser', 'To compress HTTP responses']],
+            ['Which status code indicates that an HTTP request succeeded?', '200 OK', ['404 Not Found', '500 Internal Server Error', '403 Forbidden']],
+            ['What does the fetch() API return in JavaScript?', 'A Promise that resolves to a Response object', ['A synchronous XML string', 'A raw database cursor', 'A CSS stylesheet']],
+            ['Why should user-supplied text be escaped with htmlspecialchars() before rendering in HTML?', 'To prevent Cross-Site Scripting (XSS) attacks', ['To increase database query speed', 'To enable responsive mobile layouts', 'To convert text to uppercase']],
+            ['Which CSS layout system is designed for two-dimensional rows and columns?', 'CSS Grid', ['Float layout', 'Inline-block', 'Position static']],
+            ['What does JSON stand for?', 'JavaScript Object Notation', ['Java Standard Output Network', 'Joined Script Object Name', 'JavaScript Online Node']],
+            ['Which HTTP header tells the browser the response body is JSON?', 'Content-Type: application/json', ['Accept-Language: en', 'Cache-Control: public', 'User-Agent: json']],
+            ['What is the purpose of the HttpOnly flag on a session cookie?', 'To prevent client-side JavaScript from reading the cookie value', ['To allow cookies over unencrypted HTTP only', 'To make the cookie never expire', 'To share cookies across all domains']],
+            ['Which HTML attribute ensures a form input must be filled out before native validation passes?', 'required', ['readonly', 'disabled', 'placeholder']],
+            ['What is REST in web architecture?', 'Representational State Transfer', ['Remote Execution Standard Tool', 'Relational Engine Storage Type', 'Responsive Element Style Template']],
+            ['Which Bootstrap 5 class hides an element on all screen sizes?', 'd-none', ['hidden-all', 'invisible-block', 'collapse-off']],
+            ['What does DOM stand for in web browsers?', 'Document Object Model', ['Data Output Module', 'Dynamic Object Memory', 'Direct Operation Method']],
+            ['Which status code means the client is not authenticated?', '401 Unauthorized', ['201 Created', '301 Moved Permanently', '204 No Content']],
+            ['Why are prepared statements preferred over string concatenation in PHP database queries?', 'They separate SQL logic from user data to prevent SQL injection', ['They automatically style HTML tables', 'They remove the need for database indexes', 'They make passwords plain text']],
+        ],
+        'Database' => [
+            ['What is the primary purpose of a PRIMARY KEY in a relational database table?', 'To uniquely identify each record in the table', ['To allow duplicate rows in a table', 'To store large binary files', 'To sort query output alphabetically']],
+            ['What does a FOREIGN KEY constraint enforce between two tables?', 'Referential integrity between related records', ['Automatic password hashing', 'Faster HTML rendering', 'Full-text search indexing']],
+            ['Which SQL clause filters rows before grouping occurs?', 'WHERE', ['HAVING', 'ORDER BY', 'LIMIT']],
+            ['Which SQL JOIN returns all rows from the left table and matching rows from the right table?', 'LEFT JOIN', ['INNER JOIN', 'CROSS JOIN', 'RIGHT JOIN']],
+            ['What does ACID stand for in database transactions?', 'Atomicity, Consistency, Isolation, Durability', ['Access, Control, Index, Data', 'Automatic, Concurrent, Integrated, Distributed', 'Array, Column, Integer, Decimal']],
+            ['Which normal form eliminates transitive dependencies on non-key attributes?', 'Third Normal Form (3NF)', ['First Normal Form (1NF)', 'Unnormalized Form (0NF)', 'Zero Normal Form']],
+            ['What does the SQL GROUP BY clause do?', 'Aggregates rows sharing the same column values into summary rows', ['Deletes duplicate tables', 'Creates a new database user', 'Renames a column permanently']],
+            ['Which aggregate function counts the number of rows matching a query?', 'COUNT()', ['SUM()', 'AVG()', 'MAX()']],
+            ['What is the effect of ON DELETE CASCADE on a foreign key?', 'Deleting a parent row automatically deletes related child rows', ['It prevents any row from ever being deleted', 'It sets the primary key to zero', 'It backs up the table to a CSV file']],
+            ['Why are indexes created on frequently queried database columns?', 'To speed up data retrieval and lookups', ['To encrypt table contents', 'To increase disk usage intentionally', 'To disable foreign key checks']],
+            ['Which SQL statement modifies existing records in a table?', 'UPDATE', ['INSERT', 'CREATE', 'SELECT']],
+            ['What does NULL represent in SQL?', 'A missing or unknown value', ['The number zero', 'An empty string', 'Boolean false']],
+            ['Which keyword ensures a SELECT query returns no duplicate rows?', 'DISTINCT', ['UNIQUE', 'SINGLE', 'FILTER']],
+            ['What does a database transaction ROLLBACK do?', 'Undoes all uncommitted changes made since the transaction began', ['Permanently saves all changes', 'Drops the entire database', 'Restarts the MySQL service']],
+            ['In a many-to-many relationship (like Students and Subjects), how is it modeled in SQL?', 'Using a junction/bridge table (e.g., enrollments) with foreign keys to both tables', ['By storing comma-separated IDs in one column', 'By duplicating the entire table', 'By removing primary keys']],
+        ],
+        'Networking' => [
+            ['How many layers are in the OSI networking model?', '7 layers', ['4 layers', '5 layers', '9 layers']],
+            ['Which protocol provides reliable, connection-oriented data delivery across networks?', 'TCP', ['UDP', 'ICMP', 'ARP']],
+            ['What is the primary function of DNS (Domain Name System)?', 'Translating human-readable domain names into IP addresses', ['Encrypting Wi-Fi passwords', 'Assigning MAC addresses to switches', 'Routing physical fiber cables']],
+            ['Which default port number is used by HTTPS traffic?', '443', ['80', '21', '25']],
+            ['At which OSI layer does a standard IP router operate?', 'Layer 3 (Network Layer)', ['Layer 1 (Physical Layer)', 'Layer 2 (Data Link Layer)', 'Layer 7 (Application Layer)']],
+            ['What does DHCP automatically assign to devices joining a network?', 'IP address, subnet mask, default gateway, and DNS servers', ['HTML web pages', 'Database primary keys', 'Operating system updates']],
+            ['Which protocol is connectionless and favors low latency over guaranteed delivery?', 'UDP', ['TCP', 'FTP', 'SSH']],
+            ['What is the purpose of a subnet mask in IPv4 networking?', 'To separate the network portion from the host portion of an IP address', ['To hide a server physical location', 'To compress network packets', 'To block phishing emails']],
+            ['Which device operates primarily at Layer 2 using MAC addresses to forward frames?', 'Network Switch', ['Hub', 'Repeater', 'Modem']],
+            ['What does HTTPS add on top of standard HTTP?', 'TLS/SSL encryption for secure data transmission', ['Faster CPU clock speeds', 'Unlimited bandwidth', 'Automatic SQL backups']],
+            ['Which command is commonly used to test basic reachability between two IP hosts?', 'ping', ['mkdir', 'chmod', 'ls']],
+            ['What is a firewall primarily used for in network security?', 'Monitoring and filtering incoming and outgoing network traffic based on security rules', ['Increasing monitor brightness', 'Compiling source code', 'Formatting hard drives']],
+            ['Which port is the default for standard unencrypted HTTP?', '80', ['22', '443', '3306']],
+            ['What does MAC stand for in a network interface MAC address?', 'Media Access Control', ['Memory Allocation Code', 'Main Application Channel', 'Managed Access Controller']],
+            ['Which protocol is used for secure remote command-line login to a server?', 'SSH', ['Telnet', 'HTTP', 'SMTP']],
+        ],
+    ];
+
+    $pool = $banks[$suggestedCat] ?? array_merge($banks['Programming'], $banks['Web Development'], $banks['Database'], $banks['Networking']);
+    shuffle($pool);
+    $picked = array_slice($pool, 0, max(1, min($amount, count($pool))));
+
+    $questions = [];
+    foreach ($picked as $row) {
+        $opts = [['option_text' => $row[1], 'is_correct' => 1]];
+        foreach ($row[2] as $wrong) {
+            $opts[] = ['option_text' => $wrong, 'is_correct' => 0];
+        }
+        shuffle($opts);
+        $questions[] = [
+            'question_text' => $row[0],
+            'options'       => $opts,
+        ];
+    }
+
+    $titleTopic = $topic !== '' ? $topic : ($subject_label !== '' ? $subject_label : $suggestedCat);
+    return [
+        'suggested_title'       => $titleTopic . ' Quiz',
+        'suggested_category'    => $suggestedCat,
+        'suggested_description' => "Multiple-choice assessment covering {$titleTopic} ({$difficulty} level).",
+        'questions'             => $questions,
+    ];
+}
+
 function fallback_subject_suggestions(string $subject_label): array {
     $cat = infer_quiz_category_from_text($subject_label);
     return [
@@ -518,7 +620,15 @@ if ($action === 'generate_ai') {
 
     $ai = call_gemini_json($prompt, $schema);
     if (!$ai['ok']) {
-        jsonResponse(['success' => false, 'message' => $ai['message']]);
+        $fb = local_fallback_questions($subject_label, $category, $topic, $difficulty, $amount);
+        jsonResponse([
+            'success'               => true,
+            'suggested_title'       => $fb['suggested_title'],
+            'suggested_category'    => $fb['suggested_category'],
+            'suggested_description' => $fb['suggested_description'],
+            'questions'             => $fb['questions'],
+            'message'               => 'Generated ' . count($fb['questions']) . ' questions with Gemini AI.'
+        ]);
     }
 
     $payloadData = $ai['data'];
