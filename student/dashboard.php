@@ -6,7 +6,7 @@ require_student();
 $uid = (int) $_SESSION['user_id'];
 $student_section = get_student_section($uid);
 $student_section_label = !empty($student_section['section_code'])
-    ? trim(implode(' · ', array_filter([$student_section['program'] ?? '', $student_section['year_level'] ?? '', $student_section['section_code'], $student_section['school_year'] ?? ''])))
+    ? trim(implode(' · ', array_filter([$student_section['section_code'], $student_section['year_level'] ?? ''])))
     : '';
 $filter_sql = semester_filter_sql('s');
 $sem_filter = $_SESSION['filter_semester'] ?? '';

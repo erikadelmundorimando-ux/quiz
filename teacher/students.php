@@ -7,7 +7,7 @@ require_teacher();
 $uid = intval($_SESSION['user_id']);
 $res = mysqli_query($conn, "
     SELECT DISTINCT u.id, u.full_name, u.email, u.username, u.student_number,
-        COALESCE(CONCAT_WS(' · ', NULLIF(sec.program,''), NULLIF(sec.year_level,''), NULLIF(sec.section_code,'')), u.section) AS section_label,
+        COALESCE(CONCAT_WS(' · ', NULLIF(sec.section_code,''), NULLIF(sec.year_level,'')), u.section) AS section_label,
         (SELECT COUNT(*) FROM results r JOIN quizzes q ON q.id = r.quiz_id WHERE r.student_id = u.id AND q.teacher_id = $uid) AS quiz_count,
         (SELECT COUNT(*) FROM enrollments e2 JOIN subjects s2 ON s2.id = e2.subject_id WHERE e2.student_id = u.id AND s2.teacher_id = $uid) AS my_subject_count
     FROM users u

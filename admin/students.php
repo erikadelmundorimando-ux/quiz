@@ -6,7 +6,7 @@ require_admin();
 // Show the cohort section, teachers from enrolled classes, and quiz activity.
 $res = mysqli_query($conn, "
     SELECT u.id, u.full_name, u.email, u.username, u.student_number, u.section_id,
-        COALESCE(CONCAT_WS(' · ', NULLIF(sec.program,''), NULLIF(sec.year_level,''), NULLIF(sec.section_code,''), NULLIF(sec.school_year,'')), u.section) AS section,
+        COALESCE(CONCAT_WS(' · ', NULLIF(sec.section_code,''), NULLIF(sec.year_level,'')), u.section) AS section,
         (SELECT GROUP_CONCAT(DISTINCT t.full_name ORDER BY t.full_name SEPARATOR ', ')
          FROM enrollments e JOIN subjects s ON s.id=e.subject_id JOIN users t ON t.id=s.teacher_id
          WHERE e.student_id=u.id AND (sec.school_year IS NULL OR s.school_year=sec.school_year)) AS teacher_name,
@@ -172,7 +172,7 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                     <div class="mb-3">
                         <label class="form-label">College section *</label>
-                        <select class="form-select" id="s_section_id" required onchange="syncYearFromSection('s_section_id','s_year_level')"><option value="">Choose program, year, and section...</option><?php foreach($sections_list as $sec): ?><option value="<?= $sec['id'] ?>" data-year="<?= htmlspecialchars((string) ($sec['year_level'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option><?php endforeach; ?></select>
+                        <select class="form-select" id="s_section_id" required onchange="syncYearFromSection('s_section_id','s_year_level')"><option value="">Choose section...</option><?php foreach($sections_list as $sec): ?><option value="<?= $sec['id'] ?>" data-year="<?= htmlspecialchars((string) ($sec['year_level'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($sec['section_code'] . (!empty($sec['year_level']) ? ' · ' . $sec['year_level'] : '') . ' (' . $sec['school_year'] . ')') ?></option><?php endforeach; ?></select>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Email Address</label>
@@ -230,7 +230,7 @@ include __DIR__ . '/../includes/header.php';
                         <select class="form-select" id="csv_section_id">
                             <option value="">Use section column from CSV...</option>
                             <?php foreach ($sections_list as $sec): ?>
-                            <option value="<?= (int) $sec['id'] ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option>
+                            <option value="<?= (int) $sec['id'] ?>"><?= htmlspecialchars($sec['section_code'] . (!empty($sec['year_level']) ? ' · ' . $sec['year_level'] : '') . ' (' . $sec['school_year'] . ')') ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -296,7 +296,7 @@ include __DIR__ . '/../includes/header.php';
                     </div>
                     <div class="mb-3">
                         <label class="form-label">College Section *</label>
-                        <select class="form-select" id="edit_s_section_id" required onchange="syncYearFromSection('edit_s_section_id','edit_s_year_level')"><option value="">Choose program, year, and section...</option><?php foreach($sections_list as $sec): ?><option value="<?= $sec['id'] ?>" data-year="<?= htmlspecialchars((string) ($sec['year_level'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option><?php endforeach; ?></select>
+                        <select class="form-select" id="edit_s_section_id" required onchange="syncYearFromSection('edit_s_section_id','edit_s_year_level')"><option value="">Choose section...</option><?php foreach($sections_list as $sec): ?><option value="<?= $sec['id'] ?>" data-year="<?= htmlspecialchars((string) ($sec['year_level'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($sec['section_code'] . (!empty($sec['year_level']) ? ' · ' . $sec['year_level'] : '') . ' (' . $sec['school_year'] . ')') ?></option><?php endforeach; ?></select>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Email Address</label>

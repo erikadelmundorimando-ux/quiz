@@ -6,7 +6,7 @@ require_student();
 $uid = (int) $_SESSION['user_id'];
 $student_section = get_student_section($uid);
 $student_section_label = !empty($student_section['section_code'])
-    ? trim(implode(' · ', array_filter([$student_section['program'] ?? '', $student_section['year_level'] ?? '', $student_section['section_code'], $student_section['school_year'] ?? ''])))
+    ? trim(implode(' · ', array_filter([$student_section['section_code'], $student_section['year_level'] ?? ''])))
     : '';
 
 // Get all enrolled subjects + active quiz counts + section info
@@ -80,7 +80,7 @@ include __DIR__ . '/../includes/header.php';
                             <p class="text-muted small mb-3">
                                 <?= htmlspecialchars($s['semester']) ?> | <?= htmlspecialchars($s['school_year']) ?>
                                 <?php if (!empty($s['section_code'])): ?>
-                                    <br><span class="text-primary fw-600"><i class="bi bi-diagram-3 me-1"></i><?= htmlspecialchars(trim(implode(' · ', array_filter([$s['program'] ?? '', $s['year_level'] ?? '', $s['section_code']])))) ?></span>
+                                    <br><span class="text-primary fw-600"><i class="bi bi-diagram-3 me-1"></i><?= htmlspecialchars(trim(implode(' · ', array_filter([$s['section_code'], $s['year_level'] ?? ''])))) ?></span>
                                 <?php endif; ?>
                             </p>
                             

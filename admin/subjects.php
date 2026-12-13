@@ -115,7 +115,7 @@ include __DIR__ . '/../includes/header.php';
                             <td><span class="badge-cat"><?= htmlspecialchars($s['subject_code']) ?></span></td>
                             <td class="fw-700"><?= htmlspecialchars($s['subject_name']) ?></td>
                             <td class="text-muted-sm"><?= htmlspecialchars($s['semester']) ?><br><?= htmlspecialchars($s['school_year']) ?></td>
-                            <td><?= $s['section_code'] ? htmlspecialchars(($s['program'] ?: 'Program not set').' · '.($s['year_level'] ?: 'Year not set').' · '.$s['section_code'].' · '.$s['school_year']) : '<span class="text-muted">Needs assignment</span>' ?></td>
+                            <td><?= $s['section_code'] ? htmlspecialchars($s['section_code'] . (!empty($s['year_level']) ? ' · ' . $s['year_level'] : '')) : '<span class="text-muted">Needs assignment</span>' ?></td>
                             <td><?= htmlspecialchars($s['teacher_name']) ?></td>
                             <td><?= (int) $s['student_count'] ?></td>
                             <td>
@@ -185,7 +185,7 @@ include __DIR__ . '/../includes/header.php';
                             <select class="form-select" id="subj_section" required onchange="syncSchoolYearFromSection(this)">
                                 <option value="">Choose a student group...</option>
                                 <?php foreach ($existing_sections as $sec): ?>
-                                <option value="<?= $sec['id'] ?>" data-sy="<?= htmlspecialchars($sec['school_year'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option>
+                                <option value="<?= $sec['id'] ?>" data-sy="<?= htmlspecialchars($sec['school_year'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($sec['section_code'] . (!empty($sec['year_level']) ? ' · ' . $sec['year_level'] : '') . ' (' . $sec['school_year'] . ')') ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
