@@ -400,7 +400,6 @@ function generateQuestionsWithAI() {
     const topic      = (document.getElementById('aiTopic')?.value || '').trim();
     const amount     = document.getElementById('aiAmount')?.value || '5';
     const difficulty = document.getElementById('aiDifficulty')?.value || 'Medium';
-    const apiSource  = document.getElementById('aiSource')?.value || 'auto';
 
     const btn = document.getElementById('generateAiBtn');
     const origHtml = btn.innerHTML;
@@ -414,7 +413,6 @@ function generateQuestionsWithAI() {
     formData.append('topic', topic);
     formData.append('amount', amount);
     formData.append('difficulty', difficulty);
-    formData.append('api_source', apiSource);
 
     fetch(AJAX_URL, { method: 'POST', body: formData })
     .then(parseJsonResponse)
