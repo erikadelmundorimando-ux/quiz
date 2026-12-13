@@ -88,8 +88,8 @@ include __DIR__ . '/../includes/header.php';
                             </span>
                             <?php endif; ?>
                         </div>
-                        <div class="p-3 flex-grow-1">
-                            <h4 class="mb-1"><?= htmlspecialchars($s['subject_name']) ?></h4>
+                        <div class="p-3 flex-grow-1 d-flex flex-column">
+                            <h5 class="fw-bold mb-1" style="min-height:2.5em; line-height:1.25;"><?= htmlspecialchars($s['subject_name']) ?></h5>
                             <p class="text-muted small mb-3"><?= htmlspecialchars($s['semester']) ?> · <?= htmlspecialchars($s['school_year']) ?></p>
 
                             <div class="row g-2 text-center mb-3">
@@ -107,21 +107,21 @@ include __DIR__ . '/../includes/header.php';
                                 </div>
                             </div>
 
-                            <div class="text-muted small">
+                            <div class="text-muted small mt-auto">
                                 <i class="bi bi-sliders me-1"></i>
                                 Scoring: <strong><?= ucfirst($s['quiz_score_policy'] ?? 'highest') ?></strong> attempt · <?= htmlspecialchars($scaleLbl) ?>
                             </div>
                         </div>
-                        <div class="p-3 border-top bg-light d-flex gap-2 align-items-center rounded-bottom">
-                            <button type="button" class="btn btn-primary btn-sm flex-grow-1 btn-manage-class text-nowrap"
+                        <div class="p-2 px-3 border-top bg-light d-flex gap-2 align-items-center rounded-bottom">
+                            <button type="button" class="btn btn-primary btn-sm flex-grow-1 justify-content-center px-2 btn-manage-class text-nowrap"
                                 data-subject-id="<?= (int) $s['id'] ?>"
                                 data-subject-name="<?= htmlspecialchars($s['subject_name'] . ($secCode ? ' (' . $secCode . ')' : ''), ENT_QUOTES, 'UTF-8') ?>">
                                 <i class="bi bi-people"></i> Class List
                             </button>
-                            <a href="<?= BASE_URL ?>/teacher/gradebook.php?subject_id=<?= (int) $s['id'] ?>" class="btn btn-outline btn-sm text-nowrap">
+                            <a href="<?= BASE_URL ?>/teacher/gradebook.php?subject_id=<?= (int) $s['id'] ?>" class="btn btn-outline btn-sm justify-content-center px-2 text-nowrap">
                                 <i class="bi bi-calculator"></i> Gradebook
                             </a>
-                            <button type="button" class="btn btn-outline btn-sm btn-class-settings" title="Quiz grading settings"
+                            <button type="button" class="btn btn-outline btn-sm px-2 flex-shrink-0 btn-class-settings" title="Quiz grading settings"
                                 data-subject="<?= htmlspecialchars(json_encode($s, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
                                 <i class="bi bi-gear"></i>
                             </button>
