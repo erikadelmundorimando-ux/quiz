@@ -214,30 +214,38 @@ include __DIR__ . '/../includes/header.php';
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted mb-3">
-                    Upload a CSV file to bulk-register students into one or more college sections and auto-enroll them in each section's classes.
-                    Include a <code>section</code> column (e.g. <code>BSIT 1A</code>, <code>BSIT 3D</code>) to import multiple sections at once, or pick a default section below.
-                    Leave <code>password</code> blank to assign the default password <strong>123456</strong>.
-                </p>
-                <div class="mb-3">
-                    <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline btn-sm">
-                        <i class="bi bi-download"></i> Download CSV Template
+                <div class="d-flex justify-content-between align-items-center gap-2 p-2 px-3 mb-3 rounded border bg-light">
+                    <div class="small">
+                        <strong>Step 1:</strong> Download the sample CSV format.
+                    </div>
+                    <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline btn-sm text-nowrap">
+                        <i class="bi bi-download"></i> Template
                     </a>
                 </div>
+
                 <form id="importStudentsForm" onsubmit="return false;">
                     <div class="mb-3">
-                        <label class="form-label">Default College Section <span class="text-muted small">(optional if CSV has a <code>section</code> column)</span></label>
+                        <label class="form-label" for="csv_student_file"><strong>Step 2:</strong> Choose your CSV file *</label>
+                        <input type="file" class="form-control" id="csv_student_file" accept=".csv,text/csv" required onchange="previewStudentCsv(this)">
+                        <div class="form-text mt-1">
+                            <strong>Required:</strong> <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>username</code><br>
+                            <strong>Optional:</strong> <code>student_number</code>, <code>year_level</code>, <code>section</code>, <code>password</code> (default: <strong>123456</strong>)
+                        </div>
+                    </div>
+
+                    <div id="csvPreviewBox" class="d-none mb-3"></div>
+
+                    <div id="csvSectionWrap" class="mb-2 d-none">
+                        <label class="form-label" for="csv_section_id">
+                            <span id="csvSectionLabel">Assign Section</span>
+                        </label>
                         <select class="form-select" id="csv_section_id">
-                            <option value="">Use section column from CSV...</option>
+                            <option value="">Select a section...</option>
                             <?php foreach ($sections_list as $sec): ?>
-                            <option value="<?= (int) $sec['id'] ?>"><?= htmlspecialchars($sec['section_code'] . (!empty($sec['year_level']) ? ' · ' . $sec['year_level'] : '') . ' (' . $sec['school_year'] . ')') ?></option>
+                            <option value="<?= (int) $sec['id'] ?>"><?= htmlspecialchars($sec['section_code'] . (!empty($sec['year_level']) ? ' · ' . $sec['year_level'] : '')) ?></option>
                             <?php endforeach; ?>
                         </select>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label">CSV File *</label>
-                        <input type="file" class="form-control" id="csv_student_file" accept=".csv,text/csv" required>
-                        <div class="form-text">Columns: <code>first_name, last_name, student_number, year_level, section, email, username, password</code> (max 300 rows, 2 MB).</div>
+                        <div class="form-text" id="csvSectionHint">Used only for rows where the CSV <code>section</code> column is blank.</div>
                     </div>
                 </form>
             </div>
@@ -547,12 +555,132 @@ function updateStudent() {
     });
 }
 
+function parseCsvLine(line) {
+    const out = [];
+    let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQ) {
+            if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+            else if (ch === '"') inQ = false;
+            else cur += ch;
+        } else if (ch === '"') { inQ = true; }
+        else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+        else { cur += ch; }
+    }
+    out.push(cur.trim());
+    return out;
+}
+
+function resetCsvPreview() {
+    const box = document.getElementById('csvPreviewBox');
+    const wrap = document.getElementById('csvSectionWrap');
+    if (box) { box.className = 'd-none mb-3'; box.innerHTML = ''; }
+    if (wrap) wrap.classList.add('d-none');
+}
+
+function previewStudentCsv(input) {
+    resetCsvPreview();
+    const file = input?.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        const raw = String(reader.result || '').replace(/^\uFEFF/, '');
+        const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
+        const box = document.getElementById('csvPreviewBox');
+        const wrap = document.getElementById('csvSectionWrap');
+        const label = document.getElementById('csvSectionLabel');
+        const hint = document.getElementById('csvSectionHint');
+        if (!box) return;
+
+        if (lines.length < 2) {
+            box.className = 'alert alert-warning py-2 small mb-3';
+            box.innerHTML = '<i class="bi bi-exclamation-triangle me-1"></i>This file has no student rows yet. Add at least one row below the header.';
+            return;
+        }
+
+        const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().replace(/\s+/g, '_'));
+        const idx = (names) => names.map(n => headers.indexOf(n)).find(i => i >= 0) ?? -1;
+        const iFirst = idx(['first_name', 'firstname']);
+        const iLast  = idx(['last_name', 'lastname']);
+        const iFull  = idx(['full_name', 'name']);
+        const iEmail = idx(['email', 'email_address']);
+        const iUser  = idx(['username', 'user']);
+        const iSec   = idx(['section', 'section_code', 'class_section']);
+
+        const missing = [];
+        if (iFull < 0 && (iFirst < 0 || iLast < 0)) missing.push('first_name & last_name');
+        if (iEmail < 0) missing.push('email');
+        if (iUser < 0) missing.push('username');
+
+        if (missing.length > 0) {
+            box.className = 'alert alert-danger py-2 small mb-3';
+            box.innerHTML = `<i class="bi bi-x-circle me-1"></i>Missing required column(s): <code>${escHtml(missing.join(', '))}</code>. Download the template above to match the expected headers.`;
+            return;
+        }
+
+        const rows = lines.slice(1).map(parseCsvLine).filter(r => r.some(c => c !== ''));
+        const sections = new Set();
+        let blankSectionRows = 0;
+        rows.forEach(r => {
+            const s = iSec >= 0 ? (r[iSec] || '').trim() : '';
+            if (s) sections.add(s);
+            else blankSectionRows++;
+        });
+
+        const previewRows = rows.slice(0, 3).map(r => {
+            const name = iFull >= 0 ? (r[iFull] || '') : `${r[iFirst] || ''} ${r[iLast] || ''}`.trim();
+            const sec  = iSec >= 0 && r[iSec] ? r[iSec] : 'Default';
+            const mail = r[iEmail] || '';
+            return `<tr><td class="fw-600">${escHtml(name)}</td><td>${escHtml(sec)}</td><td class="text-muted">${escHtml(mail)}</td></tr>`;
+        }).join('');
+
+        const secSummary = sections.size > 0
+            ? ` · Sections: <strong>${escHtml(Array.from(sections).join(', '))}</strong>`
+            : '';
+        box.className = 'border rounded p-2 px-3 bg-light mb-3';
+        box.innerHTML = `
+            <div class="small mb-2 text-success fw-600">
+                <i class="bi bi-check-circle-fill me-1"></i>${rows.length} student${rows.length === 1 ? '' : 's'} ready${secSummary}
+            </div>
+            <table class="table table-sm mb-0 small bg-white rounded">
+                <thead><tr class="text-muted"><th>Name</th><th>Section</th><th>Email</th></tr></thead>
+                <tbody>${previewRows}</tbody>
+            </table>
+            ${rows.length > 3 ? `<div class="text-muted mt-1" style="font-size:11px">Showing first 3 of ${rows.length} rows</div>` : ''}
+        `;
+
+        if (wrap) {
+            if (iSec < 0 || blankSectionRows > 0) {
+                wrap.classList.remove('d-none');
+                if (label) label.textContent = iSec < 0
+                    ? 'Step 3: Assign all students to section *'
+                    : `Step 3: Fallback section for ${blankSectionRows} row(s) without a section *`;
+                if (hint) hint.textContent = iSec < 0
+                    ? 'Your CSV has no section column, so choose which section these students belong to.'
+                    : 'Rows that already list a section in the CSV will keep their own section.';
+            } else {
+                wrap.classList.add('d-none');
+                const sel = document.getElementById('csv_section_id');
+                if (sel) sel.value = '';
+            }
+        }
+    };
+    reader.readAsText(file);
+}
+
 function importStudentsCsv() {
+    const sectionWrap = document.getElementById('csvSectionWrap');
     const sectionId = document.getElementById('csv_section_id')?.value || '';
     const fileInput = document.getElementById('csv_student_file');
     const file = fileInput?.files?.[0];
     if (!file) {
         Swal.fire('File Required', 'Please select a .csv file to upload.', 'warning');
+        return;
+    }
+    if (sectionWrap && !sectionWrap.classList.contains('d-none') && !sectionId) {
+        Swal.fire('Section Required', 'Please choose a section for rows that do not have a section in the CSV.', 'warning');
         return;
     }
 
@@ -572,6 +700,7 @@ function importStudentsCsv() {
         btn.disabled = false;
         btn.innerHTML = origHtml;
         if (fileInput) fileInput.value = '';
+        resetCsvPreview();
 
         let html = `<p class="mb-2">${escHtml(data.message || '')}</p>`;
         if (data.default_pw_count > 0) {
@@ -605,5 +734,6 @@ document.getElementById('addStudentModal')?.addEventListener('hidden.bs.modal', 
 });
 document.getElementById('importStudentsModal')?.addEventListener('hidden.bs.modal', () => {
     document.getElementById('importStudentsForm')?.reset();
+    resetCsvPreview();
 });
 </script>

@@ -88,22 +88,25 @@
                     </div>
                     <?php endif; ?>
                     <div class="tab-pane fade" id="tabImportCsv">
-                        <p class="text-muted small mb-2">
-                            <?php if (is_admin()): ?>
-                                Bulk-import students from a CSV file directly into this class. Existing student accounts will be enrolled automatically; new accounts with a blank password receive default password <strong>123456</strong>.
-                            <?php else: ?>
-                                Bulk-enroll <strong>existing</strong> student accounts into this class by uploading a CSV file (matched by username or email). New student accounts are created by the administrator.
-                            <?php endif; ?>
-                        </p>
-                        <div class="mb-3">
-                            <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline-secondary btn-sm">
-                                <i class="bi bi-download"></i> Download CSV Template
+                        <div class="d-flex justify-content-between align-items-center gap-2 p-2 px-3 mb-3 rounded border bg-light">
+                            <div class="small">
+                                <?php if (is_admin()): ?>
+                                    <strong>Step 1:</strong> Download the sample CSV (adds new or existing students to this class).
+                                <?php else: ?>
+                                    <strong>Step 1:</strong> Download the sample CSV (matches existing student accounts by username or email).
+                                <?php endif; ?>
+                            </div>
+                            <a href="<?= BASE_URL ?>/student_import_template.csv" download class="btn btn-outline-secondary btn-sm text-nowrap">
+                                <i class="bi bi-download"></i> Template
                             </a>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">CSV File *</label>
+                            <label class="form-label" for="enroll_csv_file"><strong>Step 2:</strong> Choose your CSV file *</label>
                             <input type="file" class="form-control" id="enroll_csv_file" accept=".csv,text/csv">
-                            <div class="form-text">Columns: <code>first_name, last_name, student_number, section, email, username, password</code> (max 300 rows, 2 MB).</div>
+                            <div class="form-text mt-1">
+                                <strong>Required:</strong> <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>username</code><br>
+                                <strong>Optional:</strong> <code>student_number</code>, <code>year_level</code>, <code>section</code>, <code>password</code> (default: <strong>123456</strong>)
+                            </div>
                         </div>
                         <button type="button" class="btn btn-primary w-100" id="enrollCsvBtn" onclick="importClassCsv()">
                             <i class="bi bi-upload"></i> Import &amp; Enroll Students
