@@ -35,6 +35,7 @@ function csv_map_headers(array $row): ?array {
         'email'          => ['email', 'email_address', 'email address', 'e-mail'],
         'username'       => ['username', 'user_name', 'user name', 'user'],
         'password'       => ['password', 'pass', 'initial_password', 'initial password'],
+        'section'        => ['section', 'section_code', 'section code', 'block', 'class_section'],
     ];
 
     $map = [];
@@ -101,14 +102,21 @@ function import_students_from_csv(array $file, array $options): array {
 
     // 4. Validate target section / subject before processing rows
     $section_code = null;
-    if ($mode === 'admin_section') {
-        $secRow = $section_id > 0
-            ? db_fetch_one('SELECT id, section_code FROM sections WHERE id = ? AND is_active = 1 LIMIT 1', 'i', $section_id)
-            : null;
-        if (!$secRow) {
-            return ['success' => false, 'message' => 'Please select an active college section before importing.'];
+    $activeSectionsByCode = [];
+    foreach (db_fetch_all('SELECT id, section_code FROM sections WHERE is_active = 1 ORDER BY id DESC') as $asRow) {
+        $key = strtolower(trim((string) $asRow['section_code']));
+        if ($key !== '' && !isset($activeSectionsByCode[$key])) {
+            $activeSectionsByCode[$key] = ['id' => (int) $asRow['id'], 'code' => $asRow['section_code']];
         }
-        $section_code = $secRow['section_code'];
+    }
+    if ($mode === 'admin_section') {
+        if ($section_id > 0) {
+            $secRow = db_fetch_one('SELECT id, section_code FROM sections WHERE id = ? AND is_active = 1 LIMIT 1', 'i', $section_id);
+            if (!$secRow) {
+                return ['success' => false, 'message' => 'Selected default college section is inactive or does not exist.'];
+            }
+            $section_code = $secRow['section_code'];
+        }
     } elseif ($mode === 'subject_class') {
         if ($subject_id <= 0) {
             return ['success' => false, 'message' => 'Invalid target subject.'];
@@ -181,7 +189,12 @@ function import_students_from_csv(array $file, array $options): array {
             'email'          => 3,
             'username'       => 4,
             'password'       => 5,
+            'section'        => 6,
         ];
+    }
+
+    if ($mode === 'admin_section' && $section_id <= 0 && !isset($headerMap['section'])) {
+        return ['success' => false, 'message' => 'Please select a default college section or include a "section" column in your CSV.'];
     }
 
     if (count($rows) === 0) {
@@ -218,6 +231,7 @@ function import_students_from_csv(array $file, array $options): array {
         $email         = strtolower($get('email'));
         $username      = $get('username');
         $password      = $get('password');
+        $rowSection    = $get('section');
 
         // Required fields
         if ($firstName === '' || $lastName === '' || $email === '' || $username === '') {
@@ -226,7 +240,7 @@ function import_students_from_csv(array $file, array $options): array {
         }
 
         // Formula injection guard
-        if (csv_has_formula_prefix($firstName) || csv_has_formula_prefix($lastName) || csv_has_formula_prefix($username) || csv_has_formula_prefix($studentNumber)) {
+        if (csv_has_formula_prefix($firstName) || csv_has_formula_prefix($lastName) || csv_has_formula_prefix($username) || csv_has_formula_prefix($studentNumber) || csv_has_formula_prefix($rowSection)) {
             $skippedAll[] = "Row {$ln}: Field cannot start with =, +, -, or @.";
             continue;
         }
@@ -332,8 +346,24 @@ function import_students_from_csv(array $file, array $options): array {
             }
             $seenStudentNumbers[$snKey] = $ln;
         }
-        $secIdVal = $section_id > 0 ? $section_id : null;
-        $secLabel = $section_code;
+        $rowSectionId = $section_id;
+        $rowSectionCode = $section_code;
+        if ($mode === 'admin_section') {
+            if ($rowSection !== '') {
+                $matchedSec = $activeSectionsByCode[strtolower($rowSection)] ?? null;
+                if (!$matchedSec) {
+                    $skippedAll[] = "Row {$ln}: Section '{$rowSection}' does not exist or is inactive. Create it on the Sections page first.";
+                    continue;
+                }
+                $rowSectionId = $matchedSec['id'];
+                $rowSectionCode = $matchedSec['code'];
+            } elseif ($rowSectionId <= 0) {
+                $skippedAll[] = "Row {$ln}: Missing section. Add a section value in the CSV or choose a default section.";
+                continue;
+            }
+        }
+        $secIdVal = $rowSectionId > 0 ? $rowSectionId : null;
+        $secLabel = $rowSectionCode;
 
         if ($teacher_id !== null) {
             $ins = db_execute(
@@ -370,12 +400,12 @@ function import_students_from_csv(array $file, array $options): array {
             continue;
         }
 
-        if ($mode === 'admin_section' && $section_id > 0) {
-            assign_student_section($newId, $section_id);
+        if ($mode === 'admin_section' && $rowSectionId > 0) {
+            assign_student_section($newId, $rowSectionId);
         } elseif ($mode === 'subject_class' && $subject_id > 0) {
             enroll_student_in_subject($newId, $subject_id);
-            if ($section_id > 0) {
-                sync_student_section_enrollments($newId, $section_id);
+            if ($rowSectionId > 0) {
+                sync_student_section_enrollments($newId, $rowSectionId);
             }
         }
 

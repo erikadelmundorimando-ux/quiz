@@ -191,7 +191,8 @@ include __DIR__ . '/../includes/header.php';
             </div>
             <div class="modal-body">
                 <p class="small text-muted mb-3">
-                    Upload a CSV file to bulk-register students into a college section and auto-enroll them in that section's classes.
+                    Upload a CSV file to bulk-register students into one or more college sections and auto-enroll them in each section's classes.
+                    Include a <code>section</code> column (e.g. <code>BSIT 1A</code>, <code>BSIT 3D</code>) to import multiple sections at once, or pick a default section below.
                     Leave <code>password</code> blank to assign the default password <strong>123456</strong>.
                 </p>
                 <div class="mb-3">
@@ -201,9 +202,9 @@ include __DIR__ . '/../includes/header.php';
                 </div>
                 <form id="importStudentsForm" onsubmit="return false;">
                     <div class="mb-3">
-                        <label class="form-label">Target College Section *</label>
-                        <select class="form-select" id="csv_section_id" required>
-                            <option value="">Choose an active section...</option>
+                        <label class="form-label">Default College Section <span class="text-muted small">(optional if CSV has a <code>section</code> column)</span></label>
+                        <select class="form-select" id="csv_section_id">
+                            <option value="">Use section column from CSV...</option>
                             <?php foreach ($sections_list as $sec): ?>
                             <option value="<?= (int) $sec['id'] ?>"><?= htmlspecialchars(($sec['program'] ?: 'Program not set').' · '.($sec['year_level'] ?: 'Year not set').' · '.$sec['section_code'].' · '.$sec['school_year']) ?></option>
                             <?php endforeach; ?>
@@ -212,7 +213,7 @@ include __DIR__ . '/../includes/header.php';
                     <div class="mb-2">
                         <label class="form-label">CSV File *</label>
                         <input type="file" class="form-control" id="csv_student_file" accept=".csv,text/csv" required>
-                        <div class="form-text">Columns: <code>first_name, last_name, student_number, email, username, password</code> (max 300 rows, 2 MB).</div>
+                        <div class="form-text">Columns: <code>first_name, last_name, student_number, section, email, username, password</code> (max 300 rows, 2 MB).</div>
                     </div>
                 </form>
             </div>
@@ -479,10 +480,6 @@ function importStudentsCsv() {
     const sectionId = document.getElementById('csv_section_id')?.value || '';
     const fileInput = document.getElementById('csv_student_file');
     const file = fileInput?.files?.[0];
-    if (!sectionId) {
-        Swal.fire('Section Required', 'Please select a target college section first.', 'warning');
-        return;
-    }
     if (!file) {
         Swal.fire('File Required', 'Please select a .csv file to upload.', 'warning');
         return;

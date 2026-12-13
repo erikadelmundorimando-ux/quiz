@@ -103,7 +103,7 @@
                         <div class="mb-3">
                             <label class="form-label">CSV File *</label>
                             <input type="file" class="form-control" id="enroll_csv_file" accept=".csv,text/csv">
-                            <div class="form-text">Columns: <code>first_name, last_name, student_number, email, username, password</code> (max 300 rows, 2 MB).</div>
+                            <div class="form-text">Columns: <code>first_name, last_name, student_number, section, email, username, password</code> (max 300 rows, 2 MB).</div>
                         </div>
                         <button type="button" class="btn btn-primary w-100" id="enrollCsvBtn" onclick="importClassCsv()">
                             <i class="bi bi-upload"></i> Import &amp; Enroll Students
