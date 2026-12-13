@@ -325,10 +325,13 @@ function call_gemini_json(string $prompt, array $responseSchema): array {
         $httpCode    = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
 
-        if ($rawResponse !== false && $httpCode >= 200 && $httpCode < 300) {
+        if ($rawResponse === false) {
             break;
         }
-        if ($rawResponse !== false && !in_array($httpCode, [404, 429, 500, 503], true)) {
+        if ($httpCode >= 200 && $httpCode < 300) {
+            break;
+        }
+        if (!in_array($httpCode, [404, 429, 500, 503], true)) {
             break;
         }
     }
